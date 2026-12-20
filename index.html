@@ -1,0 +1,373 @@
+```html
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090A0D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Personal Production OS — Видеопродакшн и Органайзер</title>
+
+  <!-- Google Fonts: Manrope & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Identity Services (OAuth 2.0 for Google Calendar API) -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS (Linear / Frame.io Minimal Cinematic UI — Dark & Light)
+       ===================================================================== */
+    :root, [data-theme="dark"] {
+      --bg: #090A0D;
+      --card: #121318;
+      --panel: #191B22;
+      --border: #252833;
+      --text: #F3F4F6;
+      --muted: #8E93A4;
+      --accent: #F97316;
+      --accent-hover: #FB923C;
+      --accent-ink: #120902;
+      --accent-soft: rgba(249, 115, 22, 0.14);
+      --success: #22C55E;
+      --success-soft: rgba(34, 197, 94, 0.14);
+      --warning: #EAB308;
+      --warning-soft: rgba(234, 179, 8, 0.14);
+      --danger: #EF4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+      --blue: #38BDF8;
+      --blue-soft: rgba(56, 189, 248, 0.14);
+      --violet: #A855F7;
+      --violet-soft: rgba(168, 85, 247, 0.14);
+    }
+
+    [data-theme="light"] {
+      --bg: #F4F5F8;
+      --card: #FFFFFF;
+      --panel: #ECEEF3;
+      --border: #DDE1EA;
+      --text: #111318;
+      --muted: #646B7D;
+      --accent: #EA580C;
+      --accent-hover: #C2410C;
+      --accent-ink: #FFFFFF;
+      --accent-soft: rgba(234, 88, 12, 0.11);
+      --success: #16A34A;
+      --success-soft: rgba(22, 163, 74, 0.12);
+      --warning: #CA8A04;
+      --warning-soft: rgba(202, 138, 4, 0.13);
+      --danger: #DC2626;
+      --danger-soft: rgba(220, 38, 38, 0.11);
+      --blue: #0284C7;
+      --blue-soft: rgba(2, 132, 199, 0.11);
+      --violet: #7E22CE;
+      --violet-soft: rgba(126, 34, 206, 0.11);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; min-height: 100vh;
+      background-color: var(--bg); color: var(--text);
+      font-family: 'Manrope', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .card { background-color: var(--card); border: 1px solid var(--border); border-radius: 14px; }
+    .panel { background-color: var(--panel); border: 1px solid var(--border); border-radius: 10px; }
+
+    .input-field {
+      background-color: var(--panel); border: 1px solid var(--border); color: var(--text);
+      border-radius: 9px; transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .input-field::placeholder { color: var(--muted); }
+    .input-field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+    .btn-primary {
+      background-color: var(--accent); color: var(--accent-ink); border-radius: 9px;
+      font-weight: 700; cursor: pointer; transition: all 0.15s ease;
+    }
+    .btn-primary:hover { background-color: var(--accent-hover); }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-secondary {
+      background-color: var(--panel); color: var(--text); border: 1px solid var(--border);
+      border-radius: 9px; font-weight: 600; cursor: pointer; transition: all 0.15s ease;
+    }
+    .btn-secondary:hover { border-color: var(--muted); }
+
+    .btn-gcal {
+      background-color: var(--blue-soft); color: var(--blue); border: 1px solid color-mix(in srgb, var(--blue) 40%, transparent);
+      border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.15s ease;
+    }
+    .btn-gcal:hover { filter: brightness(1.1); }
+
+    .btn-icon {
+      width: 30px; height: 30px; border-radius: 8px; display: inline-flex;
+      align-items: center; justify-content: center; color: var(--muted);
+      background: transparent; border: 1px solid transparent; cursor: pointer; transition: all 0.15s ease;
+    }
+    .btn-icon:hover { color: var(--text); background-color: var(--panel); border-color: var(--border); }
+    .btn-icon-danger:hover { color: var(--danger); background-color: var(--danger-soft); border-color: transparent; }
+
+    .chk, .chk-green {
+      appearance: none; -webkit-appearance: none; width: 19px; height: 19px; min-width: 19px;
+      border-radius: 6px; border: 1.5px solid var(--border); background-color: var(--card);
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.15s ease;
+    }
+    .chk:checked { background-color: var(--accent); border-color: var(--accent); }
+    .chk:checked::after { content: ''; width: 9px; height: 5px; border-left: 2px solid var(--accent-ink); border-bottom: 2px solid var(--accent-ink); transform: rotate(-45deg) translate(1px, -1px); }
+    .chk-green:checked { background-color: var(--success); border-color: var(--success); }
+    .chk-green:checked::after { content: ''; width: 9px; height: 5px; border-left: 2px solid #FFF; border-bottom: 2px solid #FFF; transform: rotate(-45deg) translate(1px, -1px); }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+    .toast {
+      position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%) translateY(16px);
+      opacity: 0; pointer-events: none; background-color: var(--card); color: var(--text);
+      border: 1px solid var(--accent); border-radius: 12px; padding: 10px 18px;
+      font-size: 13px; font-weight: 600; z-index: 150; transition: all 0.22s ease; max-width: 92vw; text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    @media (min-width: 1024px) { .toast { bottom: 24px; } }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .pb-safe { padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea {
+        position: fixed; left: 0; top: 0; width: 100%; background: #FFFFFF !important;
+        color: #111111 !important; padding: 24px !important; border: none !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="flex min-h-screen">
+
+  <!-- ===================================================================
+       DESKTOP LEFT SIDEBAR
+       =================================================================== -->
+  <aside class="hidden lg:flex lg:flex-col w-[256px] shrink-0 sticky top-0 h-screen border-r p-4 justify-between overflow-y-auto no-print" style="background-color: var(--card); border-color: var(--border);">
+    <div>
+      <div class="px-2 mb-4 flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full" style="background-color: var(--accent);"></span>
+            <span class="font-mono-num text-[11px] font-bold uppercase tracking-widest" style="color: var(--accent);">Production OS</span>
+          </div>
+          <div id="sidebarDate" class="text-[11px] mt-0.5" style="color: var(--muted);"></div>
+        </div>
+        <button onclick="openSearchModal()" class="btn-secondary px-2 py-1 text-[10px] font-mono-num" title="Глобальный поиск (Ctrl+K)">⌘K</button>
+      </div>
+
+      <nav id="desktopNav" class="space-y-4"></nav>
+    </div>
+
+    <div class="pt-4 mt-4 border-t space-y-2" style="border-color: var(--border);">
+      <div class="panel p-2 px-2.5 flex items-center justify-between text-[11px]">
+        <span style="color: var(--muted);">Google Календарь</span>
+        <span id="desktopGcalBadge" class="font-mono-num font-semibold flex items-center gap-1.5"></span>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <button onclick="toggleTheme()" class="btn-secondary py-1.5 px-2 text-[11px]" id="desktopThemeBtn">Тема</button>
+        <button onclick="openSettingsModal()" class="btn-secondary py-1.5 px-2 text-[11px]">Настройки</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===================================================================
+       MAIN WORKSPACE
+       =================================================================== -->
+  <div class="flex-1 flex flex-col min-w-0 pb-24 lg:pb-10">
+    <!-- Mobile Top Bar -->
+    <header class="lg:hidden sticky top-0 z-30 px-4 py-2.5 border-b flex items-center justify-between backdrop-blur-md no-print" style="background-color: color-mix(in srgb, var(--bg) 92%, transparent); border-color: var(--border);">
+      <div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full" style="background-color: var(--accent);"></span>
+          <span class="font-mono-num text-[10px] font-bold uppercase tracking-wider" style="color: var(--accent);">Production OS</span>
+        </div>
+        <div id="mobileHeaderDate" class="text-xs font-bold mt-0.5"></div>
+      </div>
+      <div class="flex items-center gap-1">
+        <button onclick="openSearchModal()" class="btn-icon" title="Поиск">🔍</button>
+        <button onclick="toggleTheme()" class="btn-icon" id="mobileThemeBtn" title="Тема">☀️</button>
+        <button onclick="openSettingsModal()" class="btn-icon" title="Настройки и Google Календарь">⚙️</button>
+        <span id="mobileGcalDot" class="w-2 h-2 rounded-full ml-1" title="Google Календарь"></span>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Content -->
+    <main id="appMain" class="w-full max-w-[1320px] mx-auto px-4 sm:px-6 lg:px-8 py-5 lg:py-6 flex-1"></main>
+  </div>
+
+  <!-- ===================================================================
+       MOBILE BOTTOM NAVIGATION (4 MAIN + "ЕЩЁ" DRAWER)
+       =================================================================== -->
+  <nav id="mobileNav" class="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t px-1.5 pt-2 pb-safe grid grid-cols-5 gap-1 no-print" style="background-color: var(--card); border-color: var(--border);"></nav>
+
+  <!-- Universal Modal -->
+  <div id="modalBackdrop" class="fixed inset-0 z-50 hidden items-center justify-center p-4 no-print" style="background-color: rgba(0, 0, 0, 0.74); backdrop-filter: blur(5px);">
+    <div id="modalContent" class="card w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast no-print">Сохранено</div>
+
+  <!-- ===================================================================
+       APPLICATION LOGIC (LocalStorage + Google Calendar OAuth 2.0 + 14 Modules)
+       =================================================================== -->
+  <script>
+    'use strict';
+
+    // -------------------------------------------------------------------
+    // 1. CONSTANTS & PIPELINES
+    // -------------------------------------------------------------------
+    const SCHEMA_VERSION = '2.0.0';
+    const STORAGE_KEY = 'production_os_v2_data';
+    const GCAL_CLIENT_KEY = 'production_os_gcal_client_id';
+    const GCAL_CACHE_KEY = 'production_os_gcal_events_cache';
+    const THEME_KEY = 'production_os_theme';
+
+    const MONTHS_NOM = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+    const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+    const DAYS_FULL = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
+    const DAYS_SHORT = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+    const HOURS_LIST = ['09:00','10:00','11:00','12:00','13:00','14:00','15:00','16:00','17:00','18:00','19:00','20:00','21:00','22:00'];
+
+    const PIPELINES = {
+      'Свадьба': ['Сборка проекта','Синхронизация','Выбор музыки','Сборы','Церковь','Зал','Миниклипы','Экспорт','Сдача клиенту','Правки','Принятие монтажа'],
+      'Рил': ['Отбор материала','Черновая сборка','Показ клиенту','Правки, цвет, звук','Экспорт и сдача'],
+      'Реклама': ['Отбор материала','Черновая сборка','Показ клиенту','Правки, цвет, звук','Экспорт и сдача'],
+      'Retainer / Пакет': ['Идея и сценарий','Съёмка','Монтаж','Согласование','Публикация']
+    };
+
+    const KANBAN_COLS = ['Ожидает материал', 'В монтаже', 'На проверке', 'Правки', 'Сдано'];
+    const WAITING_STATES = ['Работа выполняется мной', 'Ожидаем клиента', 'Ожидаем оплату', 'Ожидаем материалы', 'Приостановлено', 'Завершено'];
+    const CLIENT_STATUSES = ['Потенциальный', 'Переговоры', 'Активный', 'Постоянный', 'Неактивный', 'Архив'];
+    const INCOME_CATS = ['Рекламные заказы', 'Свадьбы', 'Reels', 'Пакетные клиенты', 'Монтаж', 'Дополнительные услуги'];
+    const EXPENSE_CATS = ['Аренда студии', 'Кредиты', 'Оборудование', 'Транспорт', 'Зарплаты', 'Ассистенты', 'Аренда техники', 'Реклама', 'ПО', 'Обслуживание', 'Прочее'];
+    const PAYMENT_TYPES = ['Предоплата', 'Промежуточный', 'Финальный', 'Просроченный', 'Ожидаемый'];
+    const EVENT_TYPES = ['Съёмки', 'Встречи', 'Монтаж', 'Согласование', 'Платежи', 'Личное'];
+    const CAL_FILTERS = ['Все', 'Съёмки', 'Встречи', 'Монтаж', 'Согласование', 'Платежи', 'Личное', 'Google Календарь'];
+    const EQUIP_STATUSES = ['Готово', 'На съёмке', 'В аренде', 'Требует проверки', 'Неисправно', 'На обслуживании'];
+    const AI_CATS = ['Prompt Library', 'Image Generation', 'Video Generation', 'Camera Movement', 'Transitions', 'VFX', 'Storyboards', 'References', 'Character Design'];
+    const AI_TOOLS = ['ComfyUI', 'VEO', 'Wan', 'Runway', 'Nano Banana', 'Topaz Video AI'];
+    const ARCHIVE_FOLDERS = ['01_BRIEF','02_PREPRODUCTION','03_FOOTAGE','04_AUDIO','05_PROJECT_FILES','06_PROXIES','07_EXPORTS','08_CLIENT_REVIEW','09_ARCHIVE'];
+
+    const ESTIMATE_TEMPLATES = {
+      'Реклама': [
+        { name: 'Режиссура', cost: 80000, price: 150000 },
+        { name: 'Операторская работа', cost: 70000, price: 130000 },
+        { name: 'Съёмочные дни', cost: 50000, price: 100000 },
+        { name: 'Монтаж', cost: 40000, price: 90000 },
+        { name: 'Цветокоррекция', cost: 25000, price: 60000 },
+        { name: 'Аренда техники', cost: 60000, price: 60000 }
+      ],
+      'Reels': [
+        { name: 'Съёмочные дни', cost: 15000, price: 35000 },
+        { name: 'Монтаж', cost: 15000, price: 35000 },
+        { name: 'Цветокоррекция', cost: 5000, price: 15000 }
+      ],
+      'Свадьба': [
+        { name: 'Операторская работа', cost: 80000, price: 160000 },
+        { name: 'Ассистенты', cost: 40000, price: 60000 },
+        { name: 'Монтаж', cost: 60000, price: 140000 },
+        { name: 'Цветокоррекция', cost: 20000, price: 40000 }
+      ],
+      'Клип': [
+        { name: 'Режиссура', cost: 100000, price: 200000 },
+        { name: 'Операторская работа', cost: 90000, price: 180000 },
+        { name: 'VFX / AI-генерация', cost: 50000, price: 120000 },
+        { name: 'Монтаж', cost: 50000, price: 110000 }
+      ],
+      'Корпоратив': [
+        { name: 'Режиссура', cost: 50000, price: 100000 },
+        { name: 'Съёмочные дни', cost: 60000, price: 120000 },
+        { name: 'Монтаж и моушн', cost: 50000, price: 110000 }
+      ],
+      'Пакет': [
+        { name: 'Съёмочные дни', cost: 60000, price: 140000 },
+        { name: 'Монтаж', cost: 60000, price: 160000 },
+        { name: 'AI-генерация', cost: 20000, price: 50000 },
+        { name: 'Транспорт', cost: 15000, price: 20000 }
+      ]
+    };
+
+    const FX_DEFAULTS = { AMD: 1, USD: 390, EUR: 420 };
+
+    // -------------------------------------------------------------------
+    // 2. HELPERS
+    // -------------------------------------------------------------------
+    const pad2 = n => String(n).padStart(2, '0');
+    const toIso = dt => `${dt.getFullYear()}-${pad2(dt.getMonth()+1)}-${pad2(dt.getDate())}`;
+    const todayIso = () => toIso(new Date());
+    const parseIso = iso => { const [y,m,d] = iso.split('-').map(Number); return new Date(y, m-1, d); };
+    const addDaysIso = (iso, delta) => { const dt = parseIso(iso); dt.setDate(dt.getDate() + delta); return toIso(dt); };
+    const diffDays = (a, b) => Math.round((parseIso(b) - parseIso(a)) / 86400000);
+    const fmtLong = iso => { if (!iso) return 'Уточнить'; const dt = parseIso(iso); return `${DAYS_FULL[dt.getDay()]}, ${dt.getDate()} ${MONTHS_GEN[dt.getMonth()]}`; };
+    const fmtShort = iso => { if (!iso) return 'Уточнить'; const dt = parseIso(iso); return `${dt.getDate()} ${MONTHS_GEN[dt.getMonth()].slice(0,3)}`; };
+    const fmtNum = n => (n === null || n === undefined || n === '') ? 'Уточнить' : Math.round(Number(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    const parseNum = s => { const d = String(s ?? '').replace(/[^\d.]/g, ''); return d ? Number(d) : null; };
+    const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    const uid = p => `${p}-${Date.now()}-${Math.floor(Math.random()*9999)}`;
+
+    function buildStages(pipelineType, startDate, deadline) {
+      const names = PIPELINES[pipelineType] || PIPELINES['Реклама'];
+      const hasDates = startDate && deadline;
+      const span = hasDates ? Math.max(1, diffDays(startDate, deadline)) : 0;
+      return names.map((title, idx) => ({
+        id: uid('st'),
+        title,
+        dueDate: hasDates ? addDaysIso(startDate, Math.round(span * (names.length <= 1 ? 1 : idx / (names.length - 1)))) : null,
+        done: false,
+        completedDate: null
+      }));
+    }
+
+    function calcTasksEff(tasks) {
+      if (!tasks || !tasks.length) return 0;
+      let tw = 0, ew = 0;
+      tasks.forEach((t, i) => { const w = i === 0 ? 2 : 1; tw += w; if (t.done) ew += w; });
+      return tw ? Math.round((ew / tw) * 100) : 0;
+    }
+
+    function effStyle(val) {
+      if (val >= 70) return { color: 'var(--success)', bg: 'var(--success-soft)' };
+      if (val < 40) return { color: 'var(--danger)', bg: 'var(--danger-soft)' };
+      return { color: 'var(--warning)', bg: 'var(--warning-soft)' };
+    }
+
+    function getMonthMatrix(year, month) {
+      const first = new Date(year, month, 1);
+      const startOffset = (first.getDay() + 6) % 7;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const prevDays = new Date(year, month, 0).getDate();
+      const cells = [];
+      for (let i = startOffset - 1; i >= 0; i--) {
+        const d = prevDays - i, pm = month === 0 ? 11 : month - 1, py = month === 0 ? year - 1 : year;
+        cells.push({ iso: `${py}-${pad2(pm+1)}-${pad2(d)}`, day: d, inMonth: false });
+      }
+      for (let d = 1; d <= daysInMonth; d++) cells.push({ iso: `${year}-${pad2(month+1)}-${pad2(d)}`, day: d, inMonth: true });
+      while (cells.length % 7 !== 0) {
+        const nextD = cells.length - (startOffset + daysInMonth) + 1, nm = month === 11 ? 0 : month + 1, ny = month === 11 ? year + 1 : year;
+        cells.push({ iso: `${ny}-${pad2(nm+1)}-${pad2(nextD)}`, day: nextD, inMonth: false });
+      }
+      return cells;
+    }
+
+    // -------------------------------------------------------------------
+    // 3. REAL SEED DATA (NO INVENTED BUDGETS / DEADLINES)
+    // ------------------------------------------------------------
