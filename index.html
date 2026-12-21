@@ -1048,23 +1048,22 @@
       saveData(); renderAll();
     }
 
-    function openTimeblockModal(h) {
-      const cur = (data.timeblocks || {})[h] || '';
-      openModal(`
-        <div class="space-y-3 text-xs">
-          <div class="flex items-center justify-between"><h3 class="text-sm font-bold">Таймблок ${h}</h3><button onclick="closeModal()" class="btn-icon">✕</button></div>
-          <div class="space-y-1.5">
-            ${data.tasks.map((t, idx) => `<button onclick="setTimeblock('${h}', data.tasks[${idx}].title); closeModal();" class="w-full panel p-2 text-left hover:border-[var(--accent)] cursor-pointer">${esc(t.title)}</button>`).join('')}
-          </div>
-          <form onsubmit="event.preventDefault(); setTimeblock('${h}', document.getElementById('tb-val').value.trim()); closeModal();" class="space-y-2">
-            <input id="tb-val" type="text" value="${esc(cur)}" placeholder="Своё занятие..." class="input-field w-full px-3 py-2" />
-            <div class="flex gap-2">
-              ${cur ? `<button type="button" onclick="setTimeblock('${h}', ''); closeModal();" class="btn-secondary px-3 py-2" style="color:var(--danger);">Очистить</button>` : ''}
-              <button type="submit" class="btn-primary flex-1 py-2">Сохранить</button>
-            </div>
-          </form>
-        </div>
-      `);
+    function closeDay() {
+      const t = todayIso();
+      const eff = calcTasksEff(data.tasks);
+      const earned = parseNum(data.todayEarned) || 0;
+      const comment = (data.todayComment || '').trim();
+      const weed = !!data.todayWeed;
+
+      if (!Array.isArray(data.diary)) data.diary = [];
+      const idx = data.diary.findIndex(d => d.date === t);
+      const entry = { date: t, efficiency: eff, earned, weed, comment };
+      if (idx >= 0) data.diary[idx] = entry;
+      else data.diary.unshift(entry);
+
+      saveData();
+      renderAll();
+      showToast(`День закрыт и сохранён в Дневник (${eff}%)`);
     }
 
     function openSessionDetailModal(sessionIndex) {
@@ -1749,6 +1748,22 @@ function openSessionDetailByHour(hourStr) {
                     `;
                   }).join('')}
                 </div>
+              </section>
+
+              <section class="card p-4 sm:p-5 space-y-3">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-sm font-bold">Закрыть день</h2>
+                  <span class="font-mono-num text-xs font-bold px-2 py-0.5 rounded-[6px]" style="color:${effStyle(calcTasksEff(data.tasks)).color}; background:${effStyle(calcTasksEff(data.tasks)).bg};">Эффективность: ${calcTasksEff(data.tasks)}%</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                  <input type="text" value="${esc(data.todayEarned || '')}" oninput="data.todayEarned=this.value" onchange="saveData()" placeholder="Заработано сегодня (֏)" class="input-field px-3 py-2 font-mono-num" />
+                  <label class="panel px-3 py-2 flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" class="chk-green" ${data.todayWeed ? 'checked' : ''} onchange="data.todayWeed=this.checked; saveData(); renderAll();" />
+                    <span class="font-semibold">Травка</span>
+                  </label>
+                </div>
+                <textarea rows="2" oninput="data.todayComment=this.value" onchange="saveData()" placeholder="Короткий итог дня..." class="input-field w-full p-2.5 text-xs resize-none">${esc(data.todayComment || '')}</textarea>
+                <button onclick="closeDay()" class="btn-primary w-full py-2.5 text-xs">Закрыть день и сохранить в Дневник</button>
               </section>
             </div>
 
