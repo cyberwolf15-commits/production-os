@@ -889,6 +889,20 @@
       ui.newTaskDraft = ''; saveData(); renderAll();
     }
 
+    function formatTimer(sec) { return `${pad2(Math.floor(sec/60))}:${pad2(sec%60)}`; }
+
+    function getRemainingHourSeconds() {
+      const now = new Date();
+      const left = (60 - now.getMinutes()) * 60 - now.getSeconds();
+      return Math.max(60, left);
+    }
+
+    function getCurrentHourSlotLabel() {
+      const now = new Date();
+      const h = now.getHours();
+      return `${pad2(h)}:00–${pad2((h + 1) % 24)}:00`;
+    }
+
     async function setTrackerTrackingState(active, label = 'Блок', mode = '50', focusKind = 'auto') {
       if (!cloud.user) return;
       try {
