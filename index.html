@@ -1013,9 +1013,9 @@
       saveData(); renderAll();
     }
 
-    function openTimeblockModal(h) {
-      const cur = (data.timeblocks || {})[h] || '';
-      openModal(`
+   function openTimeblockModal(h) {
+  const cur = (data.timeblocks || {})[h] || '';
+  openModal(`
         <div class="space-y-3 text-xs">
           <div class="flex items-center justify-between"><h3 class="text-sm font-bold">Таймблок ${h}</h3><button onclick="closeModal()" class="btn-icon">✕</button></div>
           <div class="space-y-1.5">
@@ -1029,7 +1029,7 @@
             </div>
           </form>
         </div>
-        `);
+          `);
 }
 
 function openSessionDetailModal(sessionIndex) {
@@ -1102,6 +1102,21 @@ function openSessionDetailModal(sessionIndex) {
   `);
 }
 
+function openSessionDetailByHour(hourStr) {
+  const targetHour = parseInt(String(hourStr).slice(0, 2), 10);
+  const rawSessions = (pcTracker && Array.isArray(pcTracker.sessions)) ? pcTracker.sessions : [];
+  const idx = rawSessions.findIndex((item) => {
+    const f = item && item.mapValue && item.mapValue.fields ? item.mapValue.fields : item;
+    const startedAt = Number(f?.startedAt?.integerValue ?? f?.startedAt ?? 0);
+    if (!startedAt) return false;
+    return new Date(startedAt).getHours() === targetHour;
+  });
+  if (idx >= 0) {
+    openSessionDetailModal(idx);
+  } else {
+    showToast(`Завершённых блоков за ${hourStr} пока нет`);
+  }
+}
 // --- БУДИЛЬНИК ТАЙМБЛОКОВ ---
     const tbAlarm = {
       enabled: localStorage.getItem('pos_tb_alarm') !== '0',
