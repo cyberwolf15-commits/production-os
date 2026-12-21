@@ -250,9 +250,6 @@
   <div id="toast" class="toast no-print">Сохранено</div>
 
   <script>
-    // ===================================================================
-    // 1. GLOBAL ERROR HANDLER & FIREBASE CONFIG
-    // ===================================================================
     function showErrorBanner(msg) {
       const b = document.getElementById('errorBanner');
       const t = document.getElementById('errorBannerText');
@@ -298,9 +295,6 @@
 
     let pcTracker = null;
 
-    // ===================================================================
-    // 2. CONSTANTS & HELPERS
-    // ===================================================================
     const MONTHS_NOM = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
     const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
     const DAYS_FULL = ['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
@@ -391,9 +385,6 @@
       return cells;
     }
 
-    // ===================================================================
-    // 3. DATA MODEL & UI STATE
-    // ===================================================================
     function createEmptyData() {
       return {
         tasks: [],
@@ -466,9 +457,6 @@
       coachSpeaking: false
     };
 
-    // ===================================================================
-    // 4. FIREBASE AUTH & REAL-TIME FIRESTORE SYNC
-    // ===================================================================
     function updateSyncUI() {
       const badge = document.getElementById('desktopSyncBadge');
       const dot = document.getElementById('mobileSyncDot');
@@ -640,9 +628,6 @@
       });
     }
 
-    // ===================================================================
-    // 5. GOOGLE CALENDAR 2-WAY SYNC
-    // ===================================================================
     async function connectGoogleCalendar() {
       const provider = new firebase.auth.GoogleAuthProvider();
       provider.addScope('https://www.googleapis.com/auth/calendar.events');
@@ -719,9 +704,6 @@
       } catch (e) {}
     }
 
-    // ===================================================================
-    // 6. CORE UI UTILS
-    // ===================================================================
     function showToast(msg) {
       const el = document.getElementById('toast');
       if (!el) return;
@@ -877,9 +859,6 @@
       } catch (err) { showToast('Неверный формат JSON'); }
     }
 
-    // ===================================================================
-    // 7. ACTIONS: TODAY, TIMER, TIMEBLOCKING, PROJECTS & DEV
-    // ===================================================================
     function toggleTask(id) { const t = data.tasks.find(x => x.id === id); if (t) t.done = !t.done; saveData(); renderAll(); }
     function moveTask(i, d) {
       const target = i + d;
@@ -905,7 +884,6 @@
 
     function formatTimer(sec) { return `${pad2(Math.floor(sec/60))}:${pad2(sec%60)}`; }
 
-    // Возвращает остаток текущего часового блока (например, в 18:20 -> 40 мин до 19:00)
     function getRemainingHourSeconds() {
       const now = new Date();
       const left = (60 - now.getMinutes()) * 60 - now.getSeconds();
@@ -969,7 +947,6 @@
       } else {
         if (ui.timerMode === '50' && ui.timerLeft === ui.timerTotal) {
           const leftInHour = getRemainingHourSeconds();
-          // Если до конца часа меньше 50 минут, автоматически подстраиваем длительность под остаток блока
           if (leftInHour < 2940) {
             ui.timerMode = 'hour';
             ui.timerTotal = leftInHour;
@@ -1013,9 +990,9 @@
       saveData(); renderAll();
     }
 
-   function openTimeblockModal(h) {
-  const cur = (data.timeblocks || {})[h] || '';
-  openModal(`
+    function openTimeblockModal(h) {
+      const cur = (data.timeblocks || {})[h] || '';
+      openModal(`
         <div class="space-y-3 text-xs">
           <div class="flex items-center justify-between"><h3 class="text-sm font-bold">Таймблок ${h}</h3><button onclick="closeModal()" class="btn-icon">✕</button></div>
           <div class="space-y-1.5">
@@ -1029,95 +1006,95 @@
             </div>
           </form>
         </div>
-          `);
-}
+      `);
+    }
 
-function openSessionDetailModal(sessionIndex) {
-  if (!pcTracker || !Array.isArray(pcTracker.sessions)) return;
-  const fmtDur = (sec) => sec < 60 ? `${sec} сек` : `${Math.round(sec / 60)} мин`;
-  const parseAppsMap = (appsNode) => {
-    const raw = (appsNode && appsNode.mapValue && appsNode.mapValue.fields)
-      ? Object.fromEntries(Object.entries(appsNode.mapValue.fields).map(([k, v]) => [k, Number(v.integerValue || 0)]))
-      : (appsNode || {});
-    return Object.entries(raw)
-      .map(([name, sec]) => [name, Number(sec) || 0])
-      .filter(([, sec]) => sec > 0)
-      .sort((a, b) => b[1] - a[1]);
-  };
+    function openSessionDetailModal(sessionIndex) {
+      if (!pcTracker || !Array.isArray(pcTracker.sessions)) return;
+      const fmtDur = (sec) => sec < 60 ? `${sec} сек` : `${Math.round(sec / 60)} мин`;
+      const parseAppsMap = (appsNode) => {
+        const raw = (appsNode && appsNode.mapValue && appsNode.mapValue.fields)
+          ? Object.fromEntries(Object.entries(appsNode.mapValue.fields).map(([k, v]) => [k, Number(v.integerValue || 0)]))
+          : (appsNode || {});
+        return Object.entries(raw)
+          .map(([name, sec]) => [name, Number(sec) || 0])
+          .filter(([, sec]) => sec > 0)
+          .sort((a, b) => b[1] - a[1]);
+      };
 
-  const item = pcTracker.sessions[sessionIndex];
-  if (!item) return;
-  const f = item && item.mapValue && item.mapValue.fields ? item.mapValue.fields : item;
-  const label = f.label?.stringValue ?? f.label ?? 'Блок';
-  const workSec = Number(f.workSec?.integerValue ?? f.workSec ?? 0);
-  const distractSec = Number(f.distractSec?.integerValue ?? f.distractSec ?? 0);
-  const total = Math.max(1, workSec + distractSec);
-  const focusPct = Number(f.focusPct?.integerValue ?? f.focusPct ?? Math.round((workSec / total) * 100));
-  const startedAt = Number(f.startedAt?.integerValue ?? f.startedAt ?? 0);
-  const endedAt = Number(f.endedAt?.integerValue ?? f.endedAt ?? 0);
-  const fmtClock = (ms) => {
-    if (!ms) return '—';
-    const d = new Date(ms);
-    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
-  };
-  const apps = parseAppsMap(f.apps);
+      const item = pcTracker.sessions[sessionIndex];
+      if (!item) return;
+      const f = item && item.mapValue && item.mapValue.fields ? item.mapValue.fields : item;
+      const label = f.label?.stringValue ?? f.label ?? 'Блок';
+      const workSec = Number(f.workSec?.integerValue ?? f.workSec ?? 0);
+      const distractSec = Number(f.distractSec?.integerValue ?? f.distractSec ?? 0);
+      const total = Math.max(1, workSec + distractSec);
+      const focusPct = Number(f.focusPct?.integerValue ?? f.focusPct ?? Math.round((workSec / total) * 100));
+      const startedAt = Number(f.startedAt?.integerValue ?? f.startedAt ?? 0);
+      const endedAt = Number(f.endedAt?.integerValue ?? f.endedAt ?? 0);
+      const fmtClock = (ms) => {
+        if (!ms) return '—';
+        const d = new Date(ms);
+        return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+      };
+      const apps = parseAppsMap(f.apps);
 
-  openModal(`
-    <div class="space-y-4 text-xs">
-      <div class="flex items-start justify-between gap-2">
-        <div>
-          <div class="font-mono-num text-[10px] uppercase tracking-wider" style="color:var(--muted);">История блока</div>
-          <h3 class="text-base font-bold mt-0.5">${esc(label)}</h3>
-          <div class="font-mono-num text-[11px] mt-0.5" style="color:var(--muted);">${fmtClock(startedAt)} — ${fmtClock(endedAt)}</div>
-        </div>
-        <button onclick="closeModal()" class="btn-icon">✕</button>
-      </div>
-
-      <div class="grid grid-cols-3 gap-2">
-        <div class="panel p-2.5"><div style="color:var(--muted);">Фокус</div><div class="font-mono-num text-base font-bold mt-0.5" style="color:${effStyle(focusPct).color};">${focusPct}%</div></div>
-        <div class="panel p-2.5"><div style="color:var(--muted);">Работа</div><div class="font-mono-num text-base font-bold mt-0.5" style="color:var(--success);">${fmtDur(workSec)}</div></div>
-        <div class="panel p-2.5"><div style="color:var(--muted);">Отвлечения</div><div class="font-mono-num text-base font-bold mt-0.5" style="color:var(--warning);">${fmtDur(distractSec)}</div></div>
-      </div>
-
-      <div class="space-y-2">
-        <div class="text-[10px] font-bold uppercase tracking-wider" style="color:var(--muted);">Все окна в этом блоке</div>
-        ${apps.length ? apps.map(([appName, sec]) => {
-          const pct = Math.max(4, Math.round((sec / total) * 100));
-          return `
-            <div class="panel p-2.5 space-y-1">
-              <div class="flex items-center justify-between">
-                <span class="font-semibold truncate pr-2">${esc(appName)}</span>
-                <span class="font-mono-num shrink-0" style="color:var(--muted);">${fmtDur(sec)} (${pct}%)</span>
-              </div>
-              <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:var(--card);">
-                <div class="h-full rounded-full" style="width:${pct}%; background:var(--accent);"></div>
-              </div>
+      openModal(`
+        <div class="space-y-4 text-xs">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="font-mono-num text-[10px] uppercase tracking-wider" style="color:var(--muted);">История блока</div>
+              <h3 class="text-base font-bold mt-0.5">${esc(label)}</h3>
+              <div class="font-mono-num text-[11px] mt-0.5" style="color:var(--muted);">${fmtClock(startedAt)} — ${fmtClock(endedAt)}</div>
             </div>
-          `;
-        }).join('') : `<div class="panel p-3 text-center" style="color:var(--muted);">Нет данных по окнам</div>`}
-      </div>
+            <button onclick="closeModal()" class="btn-icon">✕</button>
+          </div>
 
-      <button onclick="closeModal()" class="btn-secondary w-full py-2">Закрыть</button>
-    </div>
-  `);
-}
+          <div class="grid grid-cols-3 gap-2">
+            <div class="panel p-2.5"><div style="color:var(--muted);">Фокус</div><div class="font-mono-num text-base font-bold mt-0.5" style="color:${effStyle(focusPct).color};">${focusPct}%</div></div>
+            <div class="panel p-2.5"><div style="color:var(--muted);">Работа</div><div class="font-mono-num text-base font-bold mt-0.5" style="color:var(--success);">${fmtDur(workSec)}</div></div>
+            <div class="panel p-2.5"><div style="color:var(--muted);">Отвлечения</div><div class="font-mono-num text-base font-bold mt-0.5" style="color:var(--warning);">${fmtDur(distractSec)}</div></div>
+          </div>
 
-function openSessionDetailByHour(hourStr) {
-  const targetHour = parseInt(String(hourStr).slice(0, 2), 10);
-  const rawSessions = (pcTracker && Array.isArray(pcTracker.sessions)) ? pcTracker.sessions : [];
-  const idx = rawSessions.findIndex((item) => {
-    const f = item && item.mapValue && item.mapValue.fields ? item.mapValue.fields : item;
-    const startedAt = Number(f?.startedAt?.integerValue ?? f?.startedAt ?? 0);
-    if (!startedAt) return false;
-    return new Date(startedAt).getHours() === targetHour;
-  });
-  if (idx >= 0) {
-    openSessionDetailModal(idx);
-  } else {
-    showToast(`Завершённых блоков за ${hourStr} пока нет`);
-  }
-}
-// --- БУДИЛЬНИК ТАЙМБЛОКОВ ---
+          <div class="space-y-2">
+            <div class="text-[10px] font-bold uppercase tracking-wider" style="color:var(--muted);">Все окна в этом блоке</div>
+            ${apps.length ? apps.map(([appName, sec]) => {
+              const pct = Math.max(4, Math.round((sec / total) * 100));
+              return `
+                <div class="panel p-2.5 space-y-1">
+                  <div class="flex items-center justify-between">
+                    <span class="font-semibold truncate pr-2">${esc(appName)}</span>
+                    <span class="font-mono-num shrink-0" style="color:var(--muted);">${fmtDur(sec)} (${pct}%)</span>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:var(--card);">
+                    <div class="h-full rounded-full" style="width:${pct}%; background:var(--accent);"></div>
+                  </div>
+                </div>
+              `;
+            }).join('') : `<div class="panel p-3 text-center" style="color:var(--muted);">Нет данных по окнам</div>`}
+          </div>
+
+          <button onclick="closeModal()" class="btn-secondary w-full py-2">Закрыть</button>
+        </div>
+      `);
+    }
+
+    function openSessionDetailByHour(hourStr) {
+      const targetHour = parseInt(String(hourStr).slice(0, 2), 10);
+      const rawSessions = (pcTracker && Array.isArray(pcTracker.sessions)) ? pcTracker.sessions : [];
+      const idx = rawSessions.findIndex((item) => {
+        const f = item && item.mapValue && item.mapValue.fields ? item.mapValue.fields : item;
+        const startedAt = Number(f?.startedAt?.integerValue ?? f?.startedAt ?? 0);
+        if (!startedAt) return false;
+        return new Date(startedAt).getHours() === targetHour;
+      });
+      if (idx >= 0) {
+        openSessionDetailModal(idx);
+      } else {
+        showToast(`Завершённых блоков за ${hourStr} пока нет`);
+      }
+    }
+
     const tbAlarm = {
       enabled: localStorage.getItem('pos_tb_alarm') !== '0',
       fired: {}
@@ -1189,9 +1166,6 @@ function openSessionDetailByHour(hourStr) {
 
     setInterval(checkTimeblockAlarms, 15000);
 
-    // ===================================================================
-    // 8. MODAL FORMS (DUAL VIDEO / DEV PROJECTS)
-    // ===================================================================
     function switchProjectModalKind(kind) {
       const typeSel = document.getElementById('pm-type');
       const statusSel = document.getElementById('pm-status');
@@ -1508,9 +1482,6 @@ function openSessionDetailByHour(hourStr) {
       `);
     }
 
-    // ===================================================================
-    // 9. MODULE RENDERERS
-    // ===================================================================
     function renderDashboard() {
       const videoActive = data.projects.filter(p => !isDevProject(p) && !isProjectDone(p));
       const devActive = data.projects.filter(p => isDevProject(p) && !isProjectDone(p));
@@ -1606,7 +1577,23 @@ function openSessionDetailByHour(hourStr) {
                     ${tbAlarm.enabled ? '🔔 Будильник вкл' : '🔕 Будильник выкл'}
                   </button>
                 </div>
-                Таймблокинг дня
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                  ${HOURS_LIST.map(h => {
+                    const v = (data.timeblocks || {})[h] || '';
+                    return `
+                      <div class="panel px-3 py-2 flex items-center justify-between gap-2 text-xs" style="${v?'border-color:var(--accent);background:var(--accent-soft);':''}">
+                        <button onclick="openTimeblockModal('${h}')" class="flex items-center gap-2 text-left min-w-0 flex-1 cursor-pointer">
+                          <span class="font-mono-num font-bold shrink-0" style="color:${v?'var(--accent)':'var(--muted)'};">${h}</span>
+                          <span class="truncate">${v?esc(v):'Свободно'}</span>
+                        </button>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button onclick="openTimeblockModal('${h}')" class="btn-icon w-6 h-6 text-[11px]" title="Изменить блок">✎</button>
+                          <button onclick="openSessionDetailByHour('${h}')" class="btn-icon w-6 h-6 text-[11px]" title="История блока">📊</button>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
               </section>
             </div>
 
@@ -1728,27 +1715,27 @@ function openSessionDetailByHour(hourStr) {
                         </div>
                       ` : ''}
 
-                    ${sessions.length ? `
-                    <div class="space-y-1.5 pt-2 border-t" style="border-color:var(--border);">
-                      <div class="text-[10px] font-bold uppercase tracking-wider" style="color:var(--muted);">Завершённые блоки (${sessions.length})</div>
-                      ${sessions.slice(0, 5).map((s, idx) => {
-                        const topApps = s.apps.slice(0, 3).map(([n, sec]) => `${esc(n)}${fmtDur(sec)}`).join(' · ');
-                        return `
-                          <div onclick="openSessionDetailModal(${idx})" class="panel p-2 space-y-1 text-[11px] cursor-pointer hover:border-[var(--accent)]">
-                            <div class="flex items-center justify-between">
-                              <span class="font-semibold">${esc(s.label)}${s.timeStr ? `<span class="font-mono-num opacity-70">${s.timeStr}</span>` : ''}</span>
-                              <span class="font-mono-num font-bold" style="color:${effStyle(s.focusPct).color};">${s.focusPct}%</span>
-                            </div>
-                            <div class="flex justify-between opacity-80">
-                              <span>Работа: ${fmtDur(s.workSec)}</span>
-                              <span>Отвлечения: ${fmtDur(s.distractSec)}</span>
-                            </div>
-                            ${topApps ? `<div class="text-[10px] truncate" style="color:var(--muted);">${topApps}</div>` : ''}
-                          </div>
-                        `;
-                      }).join('')}
-                    </div>
-                  ` : ''}
+                      ${sessions.length ? `
+                        <div class="space-y-1.5 pt-2 border-t" style="border-color:var(--border);">
+                          <div class="text-[10px] font-bold uppercase tracking-wider" style="color:var(--muted);">Завершённые блоки (${sessions.length})</div>
+                          ${sessions.slice(0, 5).map((s, idx) => {
+                            const topApps = s.apps.slice(0, 3).map(([n, sec]) => `${esc(n)} ${fmtDur(sec)}`).join(' · ');
+                            return `
+                              <div onclick="openSessionDetailModal(${idx})" class="panel p-2 space-y-1 text-[11px] cursor-pointer hover:border-[var(--accent)]">
+                                <div class="flex items-center justify-between">
+                                  <span class="font-semibold">${esc(s.label)} ${s.timeStr ? `<span class="font-mono-num opacity-70">${s.timeStr}</span>` : ''}</span>
+                                  <span class="font-mono-num font-bold" style="color:${effStyle(s.focusPct).color};">${s.focusPct}%</span>
+                                </div>
+                                <div class="flex justify-between opacity-80">
+                                  <span>Работа: ${fmtDur(s.workSec)}</span>
+                                  <span>Отвлечения: ${fmtDur(s.distractSec)}</span>
+                                </div>
+                                ${topApps ? `<div class="text-[10px] truncate" style="color:var(--muted);">${topApps}</div>` : ''}
+                              </div>
+                            `;
+                          }).join('')}
+                        </div>
+                      ` : ''}
                     `;
                   })() : ''}
                 </div>
@@ -1759,7 +1746,6 @@ function openSessionDetailByHour(hourStr) {
       `;
     }
 
-    // Shared Project List/Kanban/Detail Renderer for both "Проекты (Монтаж)" and "Разработка"
     function renderProjectsSection(kind) {
       const isDev = kind === 'dev';
       const title = isDev ? 'Разработка' : 'Проекты (Монтаж)';
@@ -2318,9 +2304,6 @@ function openSessionDetailByHour(hourStr) {
       `;
     }
 
-    // ===================================================================
-    // 10. NAVIGATION & MASTER RENDER
-    // ===================================================================
     function renderNav() {
       document.documentElement.setAttribute('data-theme', ui.theme);
       const tc = document.getElementById('metaThemeColor');
@@ -2406,9 +2389,6 @@ function openSessionDetailByHour(hourStr) {
       main.innerHTML = (map[ui.tab] || renderDashboard)();
     }
 
-    // ===================================================================
-    // 11. SAFE ICON HELPER
-    // ===================================================================
     const PWA_SVG_ICON = "data:image/svg+xml," + encodeURIComponent(
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0E0E12"/><path d="M84 156V84h72M356 84h72v72M84 356v72h72M356 428h72v-72" fill="none" stroke="#F4F4F6" stroke-opacity="0.28" stroke-width="14" stroke-linecap="round"/><circle cx="256" cy="244" r="114" fill="none" stroke="#FF6B2B" stroke-width="22"/><circle cx="256" cy="244" r="46" fill="#FF6B2B"/><text x="256" y="432" text-anchor="middle" fill="#F4F4F6" font-family="sans-serif" font-weight="800" font-size="56">POS</text></svg>`
     );
@@ -2438,7 +2418,6 @@ function openSessionDetailByHour(hourStr) {
       if (e.target.id === 'modalBackdrop') closeModal();
     });
 
-    // Немедленный запуск авторизации без ожидания window.onload (шрифтов/картинок)
     document.documentElement.setAttribute('data-theme', ui.theme);
     initPWA();
     initFirebaseAuth();
