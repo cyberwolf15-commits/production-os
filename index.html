@@ -1606,12 +1606,7 @@ function openSessionDetailByHour(hourStr) {
                     ${tbAlarm.enabled ? '🔔 Будильник вкл' : '🔕 Будильник выкл'}
                   </button>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-                  ${HOURS_LIST.map(h => {
-                    const v = (data.timeblocks || {})[h] || '';
-                    return `<button onclick="openTimeblockModal('${h}')" class="panel px-3 py-2 flex items-center gap-2 text-left text-xs cursor-pointer" style="${v?'border-color:var(--accent);background:var(--accent-soft);':''}"><span class="font-mono-num font-bold" style="color:${v?'var(--accent)':'var(--muted)'};">${h}</span><span class="truncate">${v?esc(v):'Свободно'}</span></button>`;
-                  }).join('')}
-                </div>
+                Таймблокинг дня
               </section>
             </div>
 
