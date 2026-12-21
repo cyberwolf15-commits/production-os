@@ -451,7 +451,7 @@
       timerRunning: false,
       timerInterval: null,
       timerProjectId: '',
-      projView: 'list',
+      timerHourLabel: '',
       devView: 'list',
       selectedProjectId: null,
       calYear: new Date().getFullYear(),
@@ -905,6 +905,19 @@
 
     function formatTimer(sec) { return `${pad2(Math.floor(sec/60))}:${pad2(sec%60)}`; }
 
+    // Возвращает остаток текущего часового блока (например, в 18:20 -> 40 мин до 19:00)
+    function getRemainingHourSeconds() {
+      const now = new Date();
+      const left = (60 - now.getMinutes()) * 60 - now.getSeconds();
+      return Math.max(60, left);
+    }
+
+    function getCurrentHourSlotLabel() {
+      const now = new Date();
+      const h = now.getHours();
+      return `${pad2(h)}:00–${pad2((h + 1) % 24)}:00`;
+    }
+
     async function setTrackerTrackingState(active, label = 'Блок', mode = '50') {
       if (!cloud.user) return;
       try {
@@ -929,21 +942,45 @@
     }
 
     function startMicroSprint() {
-      clearInterval(ui.timerInterval); ui.timerMode = '5'; ui.timerTotal = 300; ui.timerLeft = 300; ui.timerRunning = false;
+      clearInterval(ui.timerInterval); ui.timerMode = '5'; ui.timerTotal = 300; ui.timerLeft = 300; ui.timerRunning = false; ui.timerHourLabel = '';
       toggleTimer(); showToast('⚡ Микро-старт 5 минут запущен');
     }
     function setStandard50() {
-      clearInterval(ui.timerInterval); ui.timerMode = '50'; ui.timerTotal = 3000; ui.timerLeft = 3000; ui.timerRunning = false;
+      clearInterval(ui.timerInterval); ui.timerMode = '50'; ui.timerTotal = 3000; ui.timerLeft = 3000; ui.timerRunning = false; ui.timerHourLabel = '';
       setTrackerTrackingState(false);
       renderAll();
+    }
+    function startHourRemainderTimer() {
+      clearInterval(ui.timerInterval);
+      const sec = getRemainingHourSeconds();
+      const slot = getCurrentHourSlotLabel();
+      ui.timerMode = 'hour';
+      ui.timerTotal = sec;
+      ui.timerLeft = sec;
+      ui.timerHourLabel = slot;
+      ui.timerRunning = false;
+      toggleTimer();
+      showToast(`🕒 Блок до конца часа (${slot}): ${Math.round(sec / 60)} мин`);
     }
     function toggleTimer() {
       if (ui.timerRunning) {
         clearInterval(ui.timerInterval); ui.timerRunning = false;
         setTrackerTrackingState(false);
       } else {
+        if (ui.timerMode === '50' && ui.timerLeft === ui.timerTotal) {
+          const leftInHour = getRemainingHourSeconds();
+          // Если до конца часа меньше 50 минут, автоматически подстраиваем длительность под остаток блока
+          if (leftInHour < 2940) {
+            ui.timerMode = 'hour';
+            ui.timerTotal = leftInHour;
+            ui.timerLeft = leftInHour;
+            ui.timerHourLabel = getCurrentHourSlotLabel();
+          }
+        }
         ui.timerRunning = true;
-        const label = ui.timerMode === '5' ? '5 мин старт' : 'Фокус 50 мин';
+        const label = ui.timerMode === '5'
+          ? '5 мин старт'
+          : (ui.timerMode === 'hour' ? `Час ${ui.timerHourLabel || getCurrentHourSlotLabel()}` : 'Фокус 50 мин');
         setTrackerTrackingState(true, label, ui.timerMode);
         ui.timerInterval = setInterval(() => {
           if (ui.timerLeft > 0) {
@@ -953,7 +990,7 @@
           } else {
             clearInterval(ui.timerInterval); ui.timerRunning = false;
             setTrackerTrackingState(false);
-            const mins = Math.round(ui.timerTotal / 60);
+            const mins = Math.max(1, Math.round(ui.timerTotal / 60));
             const proj = data.projects.find(p => p.id === ui.timerProjectId);
             if (proj) proj.trackedMinutes = (Number(proj.trackedMinutes) || 0) + mins;
             data.workSessions.unshift({ id: uid('ws'), date: todayIso(), minutes: mins, projectName: proj ? proj.name : 'Без проекта' });
@@ -964,7 +1001,8 @@
       renderAll();
     }
     function resetTimer() {
-      clearInterval(ui.timerInterval); ui.timerRunning = false; ui.timerLeft = ui.timerTotal;
+      clearInterval(ui.timerInterval); ui.timerRunning = false;
+      ui.timerLeft = ui.timerMode === 'hour' ? getRemainingHourSeconds() : ui.timerTotal;
       setTrackerTrackingState(false);
       renderAll();
     }
@@ -1495,7 +1533,7 @@
             <div class="lg:col-span-5 space-y-5">
               <section class="card p-4 sm:p-5">
                 <div class="flex items-center justify-between mb-2">
-                  <h2 class="text-sm font-bold">${ui.timerMode==='5'?'Микро-старт 5 мин':'Фокус 50 минут'}</h2>
+                  <h2 class="text-sm font-bold">${ui.timerMode==='5'?'Микро-старт 5 мин':(ui.timerMode==='hour'?`До конца часа (${ui.timerHourLabel || getCurrentHourSlotLabel()})`:'Фокус 50 минут')}</h2>
                   <span class="font-mono-num text-[11px] font-bold" style="color:var(--accent);">${ui.timerRunning?'REC ИДЁТ':'ГОТОВ'}</span>
                 </div>
                 <select onchange="ui.timerProjectId=this.value" class="input-field w-full px-3 py-1.5 text-xs mb-2">
@@ -1507,9 +1545,10 @@
                   <button onclick="toggleTimer()" class="btn-primary flex-1 py-2 text-xs">${ui.timerRunning?'Пауза':'Старт'}</button>
                   <button onclick="resetTimer()" class="btn-secondary px-3 py-2 text-xs">Сброс</button>
                 </div>
-                <div class="grid grid-cols-2 gap-2 mb-3">
-                  <button onclick="startMicroSprint()" class="btn-secondary py-1.5 text-xs" style="color:var(--accent);">⚡ 5 мин старт</button>
-                  <button onclick="setStandard50()" class="btn-secondary py-1.5 text-xs">50 мин блок</button>
+                <div class="grid grid-cols-3 gap-2 mb-3">
+                  <button onclick="startMicroSprint()" class="btn-secondary py-1.5 text-xs" style="color:var(--accent);">⚡ 5 мин</button>
+                  <button onclick="startHourRemainderTimer()" class="btn-secondary py-1.5 text-xs" style="color:var(--blue);">🕒 До конца часа</button>
+                  <button onclick="setStandard50()" class="btn-secondary py-1.5 text-xs">50 мин</button>
                 </div>
                 <label class="panel p-2.5 flex items-center gap-2 text-xs cursor-pointer">
                   <input type="checkbox" class="chk" ${data.firstHourDone?'checked':''} onchange="data.firstHourDone=!data.firstHourDone; saveData(); renderAll();" />
