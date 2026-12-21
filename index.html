@@ -19,6 +19,11 @@
   <!-- Google Identity Services (OAuth 2.0 for Google Calendar API) -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 
+  <!-- Firebase Compat SDK v10.12.2 (Auth + Firestore) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
   <style>
     :root, [data-theme="dark"] {
       --bg: #0A0A0C;
@@ -189,6 +194,34 @@
     <button onclick="document.getElementById('errorBanner').classList.add('hidden')" class="btn-icon shrink-0" style="color: var(--danger);">✕</button>
   </div>
 
+  <!-- AUTH GATE (Приватный экран входа) -->
+  <div id="authGate" class="fixed inset-0 z-[180] flex items-center justify-center p-4" style="background-color: #0A0A0C;">
+    <div class="card w-full max-w-sm p-6 sm:p-7 text-center space-y-5 shadow-2xl" style="background-color: #141418; border-color: #24242C;">
+      <div class="space-y-2">
+        <div class="w-12 h-12 rounded-2xl mx-auto flex items-center justify-center text-xl font-bold" style="background: rgba(255, 107, 43, 0.14); color: #FF6B2B; border: 1px solid rgba(255, 107, 43, 0.35);">●</div>
+        <div class="font-mono-num text-[11px] font-bold uppercase tracking-widest" style="color: #FF6B2B;">Private Workspace</div>
+        <h1 class="text-xl font-extrabold tracking-tight" style="color: #F4F4F6;">Personal Production OS</h1>
+        <p class="text-xs leading-relaxed" style="color: #8E909E;">Закрытая система управления видеопродакшном. Доступ разрешён только владельцу.</p>
+      </div>
+
+      <div id="authLoading" class="py-3 text-xs font-mono-num" style="color: #8E909E;">
+        Проверка авторизации…
+      </div>
+
+      <div id="authActions" class="hidden space-y-3">
+        <button id="googleLoginBtn" onclick="signInWithGoogle()" class="btn-primary w-full py-3 px-4 text-sm flex items-center justify-center gap-2.5">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/></svg>
+          <span>Войти через Google</span>
+        </button>
+      </div>
+
+      <div id="authError" class="hidden p-3 rounded-[10px] text-xs font-semibold leading-relaxed" style="background: rgba(239, 68, 68, 0.14); border: 1px solid #EF4444; color: #EF4444;"></div>
+    </div>
+  </div>
+
+  <!-- APP SHELL (Скрыт до успешного входа владельца) -->
+  <div id="appShell" class="hidden flex min-h-screen w-full">
+
   <!-- DESKTOP LEFT SIDEBAR -->
   <aside class="hidden lg:flex lg:flex-col w-[252px] shrink-0 sticky top-0 h-screen border-r p-4 justify-between overflow-y-auto no-print" style="background-color: var(--card); border-color: var(--border);">
     <div>
@@ -205,7 +238,9 @@
       <nav id="desktopNav" class="space-y-4"></nav>
     </div>
 
-    <div class="pt-4 mt-4 border-t space-y-2" style="border-color: var(--border);">
+    <div class="pt-4 mt-4 border-t space-y-2.5" style="border-color: var(--border);">
+      <div id="desktopCloudStatus" class="font-mono-num text-[11px] px-2.5 py-1.5 rounded-[8px] panel text-center" style="color: var(--muted);">⏳ Подключение…</div>
+      <div id="desktopUserBox" class="panel p-2 flex items-center justify-between gap-2"></div>
       <div class="grid grid-cols-2 gap-1.5">
         <button onclick="toggleTheme()" class="btn-secondary py-1.5 px-2 text-[11px]" id="desktopThemeBtn">Тема</button>
         <button onclick="setTab('settings')" class="btn-secondary py-1.5 px-2 text-[11px]">Настройки</button>
@@ -221,6 +256,7 @@
         <div class="flex items-center gap-1.5">
           <span class="w-2 h-2 rounded-full" style="background-color: var(--accent);"></span>
           <span class="font-mono-num text-[10px] font-bold uppercase tracking-wider" style="color: var(--accent);">Production OS</span>
+          <span id="mobileCloudStatus" class="font-mono-num text-[10px] ml-1" style="color: var(--muted);">⏳</span>
         </div>
         <div id="mobileHeaderDate" class="text-xs font-bold mt-0.5"></div>
       </div>
@@ -238,6 +274,8 @@
   <!-- MOBILE BOTTOM NAVIGATION (5 TABS) -->
   <nav id="mobileNav" class="lg:hidden fixed bottom-0 left-0 right-0 z-40 border-t px-1.5 pt-2 pb-safe grid grid-cols-5 gap-1 no-print" style="background-color: var(--card); border-color: var(--border);"></nav>
 
+  </div><!-- /#appShell -->
+
   <!-- Universal Modal -->
   <div id="modalBackdrop" class="fixed inset-0 z-50 hidden items-center justify-center p-4 no-print" style="background-color: rgba(0, 0, 0, 0.74); backdrop-filter: blur(5px);">
     <div id="modalContent" class="card w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5"></div>
@@ -250,15 +288,287 @@
     'use strict';
 
     // ===================================================================
-    // 1. SAFE ERROR HANDLING & STORAGE
+    // 3. PRIVATE WORKSPACE INITIALIZATION & FIREBASE CLOUD SYNC
     // ===================================================================
+    const OWNER_EMAIL = 'cyberwolf15@gmail.com';
+    const firebaseConfig = {
+      apiKey: "AIzaSyCf8uyEmsEjwCYKA0YM-RP0e71bU468c8o",
+      authDomain: "production-os-ed70a.firebaseapp.com",
+      projectId: "production-os-ed70a",
+      storageBucket: "production-os-ed70a.firebasestorage.app",
+      messagingSenderId: "913742404778",
+      appId: "1:913742404778:web:1dea2d66c79e06faccc4d3"
+    };
+
+    const cloud = {
+      app: null,
+      auth: null,
+      db: null,
+      user: null,
+      status: 'offline', // 'synced' | 'syncing' | 'offline'
+      unsub: null,
+      saveTimer: null,
+      ready: false,
+      clientTag: 'c-' + Math.random().toString(36).slice(2, 10)
+    };
+
+    // Чистая рабочая структура без приватных данных в публичном коде
+    function createEmptyData() {
+      return {
+        tasks: [],
+        tomorrowTasks: [],
+        timeblocks: {},
+        firstHourDone: false,
+        todayEarned: '',
+        todayWeed: false,
+        todayComment: '',
+        workSessions: [],
+        clients: [],
+        projects: [],
+        transactions: [],
+        events: [],
+        diary: [],
+        aiPrompts: [],
+        equipment: [],
+        studioRooms: [],
+        inbox: []
+      };
+    }
+
+    function loadLocalData() {
+      try {
+        const raw = storageGet(STORAGE_KEY, null);
+        if (!raw) return null;
+        return Object.assign(createEmptyData(), JSON.parse(raw));
+      } catch (e) { return null; }
+    }
+
+    let data = createEmptyData();
+
+    function updateCloudStatusUI() {
+      const map = {
+        synced: { full: '☁ Синхронизировано', short: '☁', color: 'var(--success)' },
+        syncing: { full: '⏳ Синхронизация...', short: '⏳', color: 'var(--warning)' },
+        offline: { full: '⚠ Оффлайн', short: '⚠', color: 'var(--danger)' }
+      };
+      const st = map[cloud.status] || map.offline;
+      const dEl = document.getElementById('desktopCloudStatus');
+      const mEl = document.getElementById('mobileCloudStatus');
+      const sEl = document.getElementById('settingsCloudStatus');
+      if (dEl) { dEl.textContent = st.full; dEl.style.color = st.color; }
+      if (mEl) { mEl.textContent = st.short; mEl.style.color = st.color; mEl.title = st.full; }
+      if (sEl) { sEl.textContent = st.full; sEl.style.color = st.color; }
+    }
+
+    function updateUserUI() {
+      const box = document.getElementById('desktopUserBox');
+      if (!box || !cloud.user) return;
+      const avatar = cloud.user.photoURL
+        ? `<img src="${esc(cloud.user.photoURL)}" alt="" class="w-7 h-7 rounded-full object-cover shrink-0" referrerpolicy="no-referrer" />`
+        : `<div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shrink-0" style="background:var(--accent-soft);color:var(--accent);">${esc((cloud.user.email || 'U')[0].toUpperCase())}</div>`;
+      box.innerHTML = `
+        <div class="flex items-center gap-2 min-w-0">
+          ${avatar}
+          <div class="min-w-0">
+            <div class="text-[11px] font-bold truncate">${esc(cloud.user.displayName || 'Владелец')}</div>
+            <div class="text-[10px] truncate" style="color:var(--muted);">${esc(cloud.user.email || '')}</div>
+          </div>
+        </div>
+        <button onclick="signOutUser()" class="btn-icon btn-icon-danger text-xs shrink-0" title="Выйти">⏻</button>
+      `;
+    }
+
+    function saveData(skipCloud = false) {
+      storageSet(STORAGE_KEY, JSON.stringify(data));
+      if (skipCloud || !cloud.user || !cloud.db || !cloud.ready) return;
+      cloud.status = 'syncing';
+      updateCloudStatusUI();
+      clearTimeout(cloud.saveTimer);
+      cloud.saveTimer = setTimeout(() => pushStateToCloud(), 500);
+    }
+
+    async function pushStateToCloud() {
+      if (!cloud.user || !cloud.db) return;
+      try {
+        cloud.status = 'syncing';
+        updateCloudStatusUI();
+        await cloud.db.collection('production_os').doc('main_state').set({
+          payload: JSON.stringify(data),
+          updatedAt: Date.now(),
+          updatedBy: cloud.clientTag
+        }, { merge: true });
+        cloud.status = 'synced';
+        updateCloudStatusUI();
+      } catch (e) {
+        cloud.status = 'offline';
+        updateCloudStatusUI();
+      }
+    }
+
+    function showAuthError(msg) {
+      const err = document.getElementById('authError');
+      if (!err) return;
+      if (!msg) { err.classList.add('hidden'); err.textContent = ''; return; }
+      err.textContent = msg;
+      err.classList.remove('hidden');
+    }
+
+    async function signInWithGoogle() {
+      if (!cloud.auth) { showAuthError('Firebase не инициализирован. Проверьте подключение к интернету.'); return; }
+      showAuthError('');
+      const btn = document.getElementById('googleLoginBtn');
+      if (btn) btn.disabled = true;
+      const provider = new firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      try {
+        await cloud.auth.signInWithPopup(provider);
+      } catch (e) {
+        const code = e && e.code ? e.code : '';
+        if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment' || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
+          try { await cloud.auth.signInWithRedirect(provider); return; }
+          catch (re) { showAuthError('Ошибка входа: ' + (re.message || re.code)); }
+        } else if (code !== 'auth/popup-closed-by-user') {
+          showAuthError('Ошибка входа: ' + (e.message || code));
+        }
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function signOutUser() {
+      if (cloud.unsub) { cloud.unsub(); cloud.unsub = null; }
+      clearTimeout(cloud.saveTimer);
+      cloud.user = null;
+      cloud.ready = false;
+      data = createEmptyData();
+      try { if (cloud.auth) await cloud.auth.signOut(); } catch (e) {}
+      document.getElementById('appShell')?.classList.add('hidden');
+      document.getElementById('authGate')?.classList.remove('hidden');
+      document.getElementById('authLoading')?.classList.add('hidden');
+      document.getElementById('authActions')?.classList.remove('hidden');
+      const btn = document.getElementById('googleLoginBtn');
+      if (btn) btn.disabled = false;
+      showToast('Вы вышли из аккаунта');
+    }
+
+    async function startCloudSync() {
+      const ref = cloud.db.collection('production_os').doc('main_state');
+      cloud.status = 'syncing';
+      updateCloudStatusUI();
+
+      try {
+        const snap = await ref.get();
+        if (snap.exists && snap.data() && snap.data().payload) {
+          data = Object.assign(createEmptyData(), JSON.parse(snap.data().payload));
+          storageSet(STORAGE_KEY, JSON.stringify(data));
+        } else {
+          const local = loadLocalData();
+          data = local || createEmptyData();
+          storageSet(STORAGE_KEY, JSON.stringify(data));
+          await ref.set({
+            payload: JSON.stringify(data),
+            updatedAt: Date.now(),
+            updatedBy: cloud.clientTag
+          });
+          if (local) showToast('Локальные данные перенесены в облако');
+        }
+        cloud.ready = true;
+        cloud.status = 'synced';
+        updateCloudStatusUI();
+        renderAll();
+
+        if (cloud.unsub) cloud.unsub();
+        cloud.unsub = ref.onSnapshot((docSnap) => {
+          if (!docSnap.exists) return;
+          const d = docSnap.data();
+          if (docSnap.metadata.hasPendingWrites || (d && d.updatedBy === cloud.clientTag)) {
+            cloud.status = 'synced';
+            updateCloudStatusUI();
+            return;
+          }
+          if (d && d.payload) {
+            try {
+              data = Object.assign(createEmptyData(), JSON.parse(d.payload));
+              storageSet(STORAGE_KEY, JSON.stringify(data));
+              cloud.status = 'synced';
+              updateCloudStatusUI();
+              renderAll();
+            } catch (err) {}
+          }
+        }, () => {
+          cloud.status = 'offline';
+          updateCloudStatusUI();
+        });
+      } catch (e) {
+        const local = loadLocalData();
+        data = local || createEmptyData();
+        cloud.ready = true;
+        cloud.status = 'offline';
+        updateCloudStatusUI();
+        renderAll();
+        showToast('Оффлайн-режим: загружен локальный кэш');
+      }
+    }
+
+    function initFirebaseAuth() {
+      if (typeof firebase === 'undefined') {
+        document.getElementById('authLoading')?.classList.add('hidden');
+        showAuthError('Не удалось загрузить Firebase SDK. Проверьте интернет-соединение.');
+        return;
+      }
+      try {
+        cloud.app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+        cloud.auth = firebase.auth();
+        cloud.db = firebase.firestore();
+
+        cloud.auth.onAuthStateChanged(async (user) => {
+          const gate = document.getElementById('authGate');
+          const shell = document.getElementById('appShell');
+          const loading = document.getElementById('authLoading');
+          const actions = document.getElementById('authActions');
+          const btn = document.getElementById('googleLoginBtn');
+
+          if (!user) {
+            cloud.user = null;
+            cloud.ready = false;
+            shell?.classList.add('hidden');
+            gate?.classList.remove('hidden');
+            loading?.classList.add('hidden');
+            actions?.classList.remove('hidden');
+            if (btn) btn.disabled = false;
+            return;
+          }
+
+          if (String(user.email || '').toLowerCase() !== OWNER_EMAIL.toLowerCase()) {
+            await cloud.auth.signOut();
+            shell?.classList.add('hidden');
+            gate?.classList.remove('hidden');
+            loading?.classList.add('hidden');
+            actions?.classList.remove('hidden');
+            if (btn) btn.disabled = false;
+            showAuthError('Доступ запрещён. Это приватное рабочее пространство владельца');
+            return;
+          }
+
+          cloud.user = user;
+          showAuthError('');
+          gate?.classList.add('hidden');
+          shell?.classList.remove('hidden');
+          updateUserUI();
+          await startCloudSync();
+        });
+
+        window.addEventListener('online', () => { if (cloud.user && cloud.ready) pushStateToCloud(); });
+        window.addEventListener('offline', () => { cloud.status = 'offline'; updateCloudStatusUI(); });
+      } catch (e) {
+        document.getElementById('authLoading')?.classList.add('hidden');
+        showAuthError('Ошибка инициализации Firebase: ' + (e.message || e));
+      }
+    }
+
     function showErrorBanner(msg) {
       const b = document.getElementById('errorBanner');
       const t = document.getElementById('errorBannerText');
-      if (b && t) {
-        t.textContent = 'Ошибка: ' + String(msg || 'Неизвестная ошибка');
-        b.classList.remove('hidden');
-      }
+      if (b && t) { t.textContent = 'Ошибка: ' + msg; b.classList.remove('hidden'); }
     }
     window.onerror = (msg, src, line) => { showErrorBanner(`${msg}${line ? ' (стр. ' + line + ')' : ''}`); return false; };
     window.onunhandledrejection = (ev) => { showErrorBanner(ev && ev.reason ? (ev.reason.message || ev.reason) : 'Асинхронная ошибка'); };
@@ -371,152 +681,6 @@
       return cells;
     }
 
-    // ===================================================================
-    // 3. REAL SEED DATA
-    // ===================================================================
-    function createSeedData() {
-      const t = todayIso();
-      return {
-        tasks: [
-          { id: 't-1', title: 'BAGREVAND RESIDENCE: переход между интерьерными макетами', done: false }
-        ],
-        tomorrowTasks: [],
-        timeblocks: {},
-        firstHourDone: false,
-        todayEarned: '',
-        todayWeed: false,
-        todayComment: '',
-        workSessions: [],
-
-        clients: [
-          { id: 'c-1', company: 'BAGREVAND RESIDENCE', contact: 'Уточнить', phone: '', telegram: '', status: 'Активный', lastContact: t, notes: 'Недвижимость. Рекламный видеоролик, интерьерные визуализации, AI-анимация макетов.' },
-          { id: 'c-2', company: 'ELITAR SHIN', contact: 'Уточнить', phone: '', telegram: '', status: 'Переговоры', lastContact: t, notes: 'Строительная компания. Рекламный видеоконтент.' },
-          { id: 'c-3', company: 'SHAMPUR TIME', contact: 'Уточнить', phone: '', telegram: '', status: 'Постоянный', lastContact: t, notes: 'Пакет: 1-й мес 300 000 AMD, далее 400 000 AMD.' },
-          { id: 'c-4', company: 'BNCEX', contact: 'Уточнить', phone: '', telegram: '', status: 'Архив', lastContact: '2026-04-08', notes: 'Архивная кампания: 338 переходов, расход $132.71.' },
-          { id: 'c-5', company: 'VICE LIFE SPRINT 01', contact: 'Авторский проект', phone: '', telegram: '', status: 'Активный', lastContact: t, notes: 'Авторский видеопроект.' }
-        ],
-
-        projects: [
-          {
-            id: 'p-1', name: 'BAGREVAND RESIDENCE', client: 'BAGREVAND RESIDENCE', type: 'Реклама',
-            status: 'В монтаже', startDate: t, deadline: addDaysIso(t, 5),
-            budget: null, deposit: null, expenses: 0, trackedMinutes: 0, revisions: 0,
-            stages: buildStages('Реклама', t, addDaysIso(t, 5)),
-            timecodes: [{ id: 'tc-1', tc: '00:18', text: 'Плавный переход между интерьерными макетами', done: false }],
-            archive: { path: '', backup1: false, backup2: false }
-          },
-          {
-            id: 'p-2', name: 'ELITAR SHIN', client: 'ELITAR SHIN', type: 'Реклама',
-            status: 'Ожидает материал', startDate: null, deadline: null,
-            budget: null, deposit: null, expenses: 0, trackedMinutes: 0, revisions: 0,
-            stages: buildStages('Реклама', null, null),
-            timecodes: [], archive: { path: '', backup1: false, backup2: false }
-          },
-          {
-            id: 'p-3', name: 'SHAMPUR TIME', client: 'SHAMPUR TIME', type: 'Пакет',
-            status: 'В монтаже', startDate: t, deadline: addDaysIso(t, 14),
-            budget: 300000, deposit: null, expenses: 0, trackedMinutes: 0, revisions: 0,
-            stages: buildStages('Пакет', t, addDaysIso(t, 14)),
-            timecodes: [], archive: { path: '', backup1: false, backup2: false }
-          },
-          {
-            id: 'p-4', name: 'BNCEX', client: 'BNCEX', type: 'Реклама',
-            status: 'Сдано', startDate: '2026-03-09', deadline: '2026-04-08',
-            budget: null, deposit: null, expenses: 51757, trackedMinutes: 0, revisions: 0,
-            stages: [], timecodes: [], archive: { path: 'Архив ($132.71)', backup1: true, backup2: true }
-          },
-          {
-            id: 'p-5', name: 'VICE LIFE SPRINT 01', client: 'Авторский', type: 'Рил',
-            status: 'В монтаже', startDate: null, deadline: null,
-            budget: null, deposit: null, expenses: 0, trackedMinutes: 0, revisions: 0,
-            stages: buildStages('Рил', null, null),
-            timecodes: [], archive: { path: '', backup1: false, backup2: false }
-          }
-        ],
-
-        transactions: [
-          { id: 'tr-1', kind: 'expense', category: 'Реклама', amount: 132.71, currency: 'USD', rate: 390, amountAmd: 51757, date: '2026-04-08', note: 'BNCEX — расход на кампанию (338 переходов)' }
-        ],
-
-        events: [],
-        diary: [],
-
-        aiPrompts: [
-          { id: 'ai-1', title: 'BAGREVAND: переход между макетами', tool: 'VEO', prompt: 'Smooth continuous camera push-in transitioning seamlessly between architectural interior models, dark moody cinematic lighting, physically plausible motion, no flicker.' }
-        ],
-
-        equipment: [
-          { id: 'eq-1', name: 'RED Komodo 6K', cat: 'Камеры', status: 'Готово', packed: false },
-          { id: 'eq-2', name: 'Sony A7S II', cat: 'Камеры', status: 'Готово', packed: false },
-          { id: 'eq-3', name: 'Sony A7 III', cat: 'Камеры', status: 'Готово', packed: false },
-          { id: 'eq-4', name: 'Sony ZV-E1', cat: 'Камеры', status: 'Готово', packed: false },
-          { id: 'eq-5', name: 'Zeiss CP.3 35mm', cat: 'Оптика', status: 'Готово', packed: false },
-          { id: 'eq-6', name: 'Zeiss CP.3 85mm', cat: 'Оптика', status: 'Готово', packed: false },
-          { id: 'eq-7', name: 'Sigma 24-35mm', cat: 'Оптика', status: 'Готово', packed: false },
-          { id: 'eq-8', name: 'Sigma 24-105mm', cat: 'Оптика', status: 'Готово', packed: false },
-          { id: 'eq-9', name: 'Rokinon 85mm', cat: 'Оптика', status: 'Готово', packed: false },
-          { id: 'eq-10', name: 'Canon 16-35mm', cat: 'Оптика', status: 'Готово', packed: false },
-          { id: 'eq-11', name: 'Aputure F22c', cat: 'Свет', status: 'Готово', packed: false },
-          { id: 'eq-12', name: 'Aputure T2c', cat: 'Свет', status: 'Готово', packed: false },
-          { id: 'eq-13', name: 'ARRI 1000W', cat: 'Свет', status: 'Готово', packed: false },
-          { id: 'eq-14', name: 'ARRI 2000W', cat: 'Свет', status: 'Готово', packed: false },
-          { id: 'eq-15', name: 'DJI Ronin RS2', cat: 'Стабилизация', status: 'Готово', packed: false },
-          { id: 'eq-16', name: 'Ronin MX', cat: 'Стабилизация', status: 'Готово', packed: false },
-          { id: 'eq-17', name: 'Tilta Float', cat: 'Стабилизация', status: 'Готово', packed: false },
-          { id: 'eq-18', name: 'CameTV Accordion Crane', cat: 'Стабилизация', status: 'Готово', packed: false },
-          { id: 'eq-19', name: 'Штативы', cat: 'Стабилизация', status: 'Готово', packed: false },
-          { id: 'eq-20', name: 'Atomos Shogun Connect', cat: 'Аксессуары', status: 'Готово', packed: false },
-          { id: 'eq-21', name: 'Tilta cage', cat: 'Аксессуары', status: 'Готово', packed: false },
-          { id: 'eq-22', name: 'Tilta Mirage VND Kit', cat: 'Аксессуары', status: 'Готово', packed: false },
-          { id: 'eq-23', name: 'Vaxis transmitter', cat: 'Аксессуары', status: 'Готово', packed: false },
-          { id: 'eq-24', name: 'CFast 1TB', cat: 'Аксессуары', status: 'Готово', packed: false },
-          { id: 'eq-25', name: 'CFast 512GB', cat: 'Аксессуары', status: 'Готово', packed: false },
-          { id: 'eq-26', name: '3 V-Mount аккумулятора', cat: 'Аксессуары', status: 'Готово', packed: false },
-          { id: 'eq-27', name: '4 C-Stands', cat: 'Аксессуары', status: 'Готово', packed: false }
-        ],
-
-        studioRooms: [
-          { id: 'r-1', name: 'Павильон', status: 'Свободно' },
-          { id: 'r-2', name: 'Podcast / Reels зона', status: 'Свободно' },
-          { id: 'r-3', name: 'Комната оборудования', status: 'Готово' },
-          { id: 'r-4', name: 'Монтажная', status: 'В работе' },
-          { id: 'r-5', name: 'Рабочее место режиссёра', status: 'Готово' },
-          { id: 'r-6', name: 'Зона Green Screen', status: 'Свободно' },
-          { id: 'r-7', name: 'Коридор', status: 'Готово' },
-          { id: 'r-8', name: 'Кухня', status: 'Готово' },
-          { id: 'r-9', name: 'Два санузла', status: 'Готово' },
-          { id: 'r-10', name: 'Lounge-зона', status: 'Свободно' }
-        ],
-
-        inbox: [
-          { id: 'in-1', text: 'Dramabox' },
-          { id: 'in-2', text: 'DramaShorts' },
-          { id: 'in-3', text: 'Производство 10 мини-сериалов за 2 месяца' },
-          { id: 'in-4', text: 'Подписочная модель' },
-          { id: 'in-5', text: 'Framer-сайт для мини-сериалов' },
-          { id: 'in-6', text: 'Flutter-приложение Dramify' },
-          { id: 'in-7', text: 'GROWN-UP LIFE — Unity game (Chloe)' },
-          { id: 'in-8', text: 'YouTube-канал с кинематографичным контентом (RU)' },
-          { id: 'in-9', text: 'Cinema Portraits' },
-          { id: 'in-10', text: 'Мини-сериалы в армянской атмосфере' },
-          { id: 'in-11', text: 'AI Camera Angle Generation' },
-          { id: 'in-12', text: 'Развитие бренда Vion' },
-          { id: 'in-13', text: 'Развитие видеопродакшн-студии' }
-        ]
-      };
-    }
-
-    function loadData() {
-      try {
-        const raw = storageGet(STORAGE_KEY, null);
-        if (!raw) return createSeedData();
-        return Object.assign(createSeedData(), JSON.parse(raw));
-      } catch (e) { return createSeedData(); }
-    }
-
-    let data = loadData();
-    function saveData() { storageSet(STORAGE_KEY, JSON.stringify(data)); }
-
     const gcal = {
       clientId: storageGet(GCAL_KEY, ''),
       accessToken: null,
@@ -533,7 +697,7 @@
       timerLeft: 3000,
       timerRunning: false,
       timerInterval: null,
-      timerProjectId: 'p-1',
+      timerProjectId: '',
       projView: 'list',
       calView: 'month',
       calYear: new Date().getFullYear(),
@@ -2354,9 +2518,34 @@
     }
 
     function renderSettings() {
+      const userEmail = cloud.user ? cloud.user.email : '';
+      const userName = cloud.user ? (cloud.user.displayName || 'Владелец') : '';
+      const userPhoto = cloud.user && cloud.user.photoURL
+        ? `<img src="${esc(cloud.user.photoURL)}" alt="" class="w-9 h-9 rounded-full object-cover shrink-0" referrerpolicy="no-referrer" />`
+        : `<div class="w-9 h-9 rounded-full flex items-center justify-center font-bold shrink-0" style="background:var(--accent-soft);color:var(--accent);">${esc((userEmail || 'U')[0].toUpperCase())}</div>`;
+
       return `
         <div class="space-y-5 max-w-xl">
           <h1 class="text-2xl font-extrabold">Настройки</h1>
+
+          <div class="card p-4 space-y-3 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-bold text-sm">Аккаунт и Облако (Firebase)</div>
+              <span id="settingsCloudStatus" class="font-mono-num text-[11px] font-bold" style="color:${cloud.status === 'synced' ? 'var(--success)' : (cloud.status === 'syncing' ? 'var(--warning)' : 'var(--danger)')};">${cloud.status === 'synced' ? '☁ Синхронизировано' : (cloud.status === 'syncing' ? '⏳ Синхронизация...' : '⚠ Оффлайн')}</span>
+            </div>
+            <div class="panel p-3 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${userPhoto}
+                <div class="min-w-0">
+                  <div class="font-bold text-xs truncate">${esc(userName)}</div>
+                  <div class="text-[11px] truncate" style="color:var(--muted);">${esc(userEmail)}</div>
+                </div>
+              </div>
+              <button onclick="signOutUser()" class="btn-secondary px-3 py-1.5 text-xs shrink-0" style="color:var(--danger);">Выйти</button>
+            </div>
+            <button onclick="pushStateToCloud().then(()=>showToast('Синхронизировано с облаком'))" class="btn-secondary w-full py-2">↻ Синхронизировать сейчас</button>
+          </div>
+
           <div class="card p-4 space-y-3 text-xs">
             <div class="font-bold text-sm">Google Календарь (OAuth 2.0)</div>
             <input id="set-gcal" type="text" value="${esc(gcal.clientId)}" placeholder="Google OAuth Client ID..." class="input-field w-full px-3 py-2 font-mono-num" />
@@ -2369,12 +2558,12 @@
             <div class="font-bold text-sm">Резервная копия (JSON)</div>
             <div class="grid grid-cols-2 gap-2">
               <button onclick="const b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); const u=URL.createObjectURL(b); const a=document.createElement('a'); a.href=u; a.download='production-os-backup.json'; a.click(); showToast('JSON скачан');" class="btn-primary py-2">Экспорт JSON</button>
-              <label class="btn-secondary py-2 text-center cursor-pointer">Импорт JSON<input type="file" accept=".json" class="hidden" onchange="const f=event.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=e=>{try{data=Object.assign(createSeedData(),JSON.parse(e.target.result)); saveData(); renderAll(); showToast('База восстановлена');}catch{showToast('Ошибка JSON');}}; r.readAsText(f);" /></label>
+              <label class="btn-secondary py-2 text-center cursor-pointer">Импорт JSON<input type="file" accept=".json" class="hidden" onchange="const f=event.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=e=>{try{data=Object.assign(createEmptyData(),JSON.parse(e.target.result)); saveData(); renderAll(); showToast('База восстановлена');}catch{showToast('Ошибка JSON');}}; r.readAsText(f);" /></label>
             </div>
           </div>
           <div class="card p-4 flex items-center justify-between text-xs">
-            <div><div class="font-bold text-sm">Сброс данных</div><div style="color:var(--muted);">Вернуть исходный набор реальных проектов</div></div>
-            <button onclick="data=createSeedData(); saveData(); renderAll(); showToast('Данные сброшены');" class="btn-secondary px-3 py-2" style="color:var(--danger);">Сбросить</button>
+            <div><div class="font-bold text-sm">Очистить базу</div><div style="color:var(--muted);">Сбросить все разделы к пустому состоянию</div></div>
+            <button onclick="data=createEmptyData(); saveData(); renderAll(); showToast('База очищена');" class="btn-secondary px-3 py-2" style="color:var(--danger);">Очистить</button>
           </div>
         </div>
       `;
@@ -2434,7 +2623,10 @@
     }
 
     document.getElementById('modalBackdrop').addEventListener('click', (e) => { if (e.target.id === 'modalBackdrop') closeModal(); });
-    window.onload = function () { renderAll(); };
+    window.onload = function () {
+      document.documentElement.setAttribute('data-theme', ui.theme);
+      initFirebaseAuth();
+    };
   </script>
 </body>
 </html>
