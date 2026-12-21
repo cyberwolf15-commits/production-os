@@ -9,9 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Production OS" />
   <meta name="application-name" content="Production OS" />
-  <link id="pwaFavicon" rel="icon" type="image/svg+xml" href="" />
-  <link id="pwaAppleIcon" rel="apple-touch-icon" sizes="180x180" href="" />
-  <link id="pwaManifest" rel="manifest" href="" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0A0C'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23FF6B2B' stroke-width='3.5'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23FF6B2B'/%3E%3C/svg%3E" />
   <title>Personal Production OS — Видеопродакшн и Органайзер</title>
 
   <!-- Fonts: Manrope & JetBrains Mono -->
@@ -89,29 +87,29 @@
 
     .input-field {
       background-color: var(--panel); border: 1px solid var(--border); color: var(--text);
-      border-radius: 9px; transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      border-radius: 9px; transition: border-color 0.15s ease;
     }
     .input-field::placeholder { color: var(--muted); }
     .input-field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
     .btn-primary {
       background-color: var(--accent); color: var(--accent-ink); border-radius: 9px;
-      font-weight: 700; cursor: pointer; border: none; transition: all 0.15s ease;
+      font-weight: 700; cursor: pointer; border: none; transition: opacity 0.15s ease;
     }
     .btn-primary:hover { background-color: var(--accent-hover); }
-    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:active { opacity: 0.9; }
     .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .btn-secondary {
       background-color: var(--panel); color: var(--text); border: 1px solid var(--border);
-      border-radius: 9px; font-weight: 600; cursor: pointer; transition: all 0.15s ease;
+      border-radius: 9px; font-weight: 600; cursor: pointer; transition: border-color 0.15s ease;
     }
     .btn-secondary:hover { border-color: var(--muted); }
 
     .btn-icon {
       width: 32px; height: 32px; border-radius: 8px; display: inline-flex;
       align-items: center; justify-content: center; color: var(--muted);
-      background: transparent; border: 1px solid transparent; cursor: pointer; transition: all 0.15s ease;
+      background: transparent; border: 1px solid transparent; cursor: pointer;
     }
     .btn-icon:hover { color: var(--text); background-color: var(--panel); border-color: var(--border); }
     .btn-icon-danger:hover { color: var(--danger); background-color: var(--danger-soft); border-color: transparent; }
@@ -119,7 +117,7 @@
     .chk, .chk-green {
       appearance: none; -webkit-appearance: none; width: 19px; height: 19px; min-width: 19px;
       border-radius: 6px; border: 1.5px solid var(--border); background-color: var(--card);
-      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.15s ease;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
     }
     .chk:checked { background-color: var(--accent); border-color: var(--accent); }
     .chk:checked::after { content: ''; width: 9px; height: 5px; border-left: 2px solid var(--accent-ink); border-bottom: 2px solid var(--accent-ink); transform: rotate(-45deg) translate(1px, -1px); }
@@ -134,8 +132,8 @@
       position: fixed; bottom: 84px; left: 50%; transform: translateX(-50%) translateY(16px);
       opacity: 0; pointer-events: none; background-color: var(--card); color: var(--text);
       border: 1px solid var(--accent); border-radius: 12px; padding: 10px 18px;
-      font-size: 13px; font-weight: 600; z-index: 200; transition: all 0.22s ease; max-width: 92vw; text-align: center;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      font-size: 13px; font-weight: 600; z-index: 200; transition: opacity 0.2s ease, transform 0.2s ease; max-width: 92vw; text-align: center;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
     }
     @media (min-width: 1024px) { .toast { bottom: 24px; } }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -186,7 +184,7 @@
   <!-- ===================================================================
        ERROR BANNER (BELOW MOBILE HEADER)
        =================================================================== -->
-  <div id="errorBanner" class="fixed top-14 left-1/2 -translate-x-1/2 z-[110] hidden max-w-[92vw] w-[460px] px-4 py-2.5 rounded-[12px] text-xs font-medium shadow-xl items-center justify-between gap-2" style="background:rgba(30,10,10,0.95); border:1px solid var(--danger); color:#FCA5A5;">
+  <div id="errorBanner" class="fixed top-14 left-1/2 -translate-x-1/2 z-[110] hidden max-w-[92vw] w-[460px] px-4 py-2.5 rounded-[12px] text-xs font-medium shadow-xl items-center justify-between gap-2" style="background:rgba(30,10,10,0.96); border:1px solid var(--danger); color:#FCA5A5;">
     <span id="errorBannerText" class="truncate"></span>
     <button onclick="document.getElementById('errorBanner').classList.add('hidden')" class="text-red-400 font-bold px-1 cursor-pointer">✕</button>
   </div>
@@ -227,8 +225,8 @@
 
     <!-- MAIN CONTENT AREA -->
     <div class="flex-1 flex flex-col min-w-0 pb-24 lg:pb-10">
-      <!-- MOBILE HEADER -->
-      <header class="lg:hidden sticky top-0 z-30 px-4 py-2.5 border-b flex items-center justify-between backdrop-blur-md no-print" style="background-color: color-mix(in srgb, var(--bg) 92%, transparent); border-color: var(--border);">
+      <!-- MOBILE HEADER (Lightweight, no heavy blur) -->
+      <header class="lg:hidden sticky top-0 z-30 px-4 py-2.5 border-b flex items-center justify-between no-print" style="background-color: var(--card); border-color: var(--border);">
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <span class="w-2 h-2 rounded-full" style="background-color: var(--accent);"></span>
@@ -253,7 +251,7 @@
   </div>
 
   <!-- UNIVERSAL MODAL -->
-  <div id="modalBackdrop" class="fixed inset-0 z-[130] hidden items-center justify-center p-4 no-print" style="background-color: rgba(0, 0, 0, 0.75); backdrop-filter: blur(5px);">
+  <div id="modalBackdrop" class="fixed inset-0 z-[130] hidden items-center justify-center p-4 no-print" style="background-color: rgba(0, 0, 0, 0.78);">
     <div id="modalContent" class="card w-full max-w-lg max-h-[90vh] overflow-y-auto p-5"></div>
   </div>
 
@@ -275,6 +273,7 @@
     }
 
     window.onerror = function (msg, src, line) {
+      if (String(msg).includes('ResizeObserver') || String(msg) === 'Script error.') return false;
       showErrorBanner(`Ошибка: ${msg} (стр. ${line})`);
       return false;
     };
@@ -301,6 +300,7 @@
       unsub: null,
       saveTimer: null,
       isRemoteApply: false,
+      lastWriteId: '',
       gcalToken: sessionStorage.getItem('pos_gcal_token') || ''
     };
 
@@ -465,7 +465,7 @@
     };
 
     // ===================================================================
-    // 4. FIREBASE AUTH & REAL-TIME FIRESTORE SYNC
+    // 4. FIREBASE AUTH & REAL-TIME FIRESTORE SYNC (NO ECHO RE-RENDERS)
     // ===================================================================
     function updateSyncUI() {
       const badge = document.getElementById('desktopSyncBadge');
@@ -477,13 +477,8 @@
         error:      { text: '⚠ Ошибка облака', dot: '⚠', color: 'var(--danger)' }
       };
       const st = map[cloud.status] || map.synced;
-      if (badge) {
-        badge.innerHTML = `<span style="color:${st.color};">${st.text}</span>`;
-      }
-      if (dot) {
-        dot.textContent = st.dot;
-        dot.style.color = st.color;
-      }
+      if (badge) badge.innerHTML = `<span style="color:${st.color};">${st.text}</span>`;
+      if (dot) { dot.textContent = st.dot; dot.style.color = st.color; }
     }
 
     function saveData() {
@@ -494,8 +489,11 @@
       clearTimeout(cloud.saveTimer);
       cloud.saveTimer = setTimeout(async () => {
         try {
+          const writeId = uid('w');
+          cloud.lastWriteId = writeId;
           const payload = JSON.parse(JSON.stringify(data));
           payload._updatedAt = Date.now();
+          payload._writeId = writeId;
           await fbDb.collection('production_os').doc('main_state').set(payload);
           cloud.status = 'synced';
           updateSyncUI();
@@ -504,7 +502,7 @@
           updateSyncUI();
           showErrorBanner('Ошибка сохранения в Firebase: ' + (err.message || err));
         }
-      }, 350);
+      }, 500);
     }
 
     function startCloudListener() {
@@ -514,13 +512,19 @@
 
       const docRef = fbDb.collection('production_os').doc('main_state');
       cloud.unsub = docRef.onSnapshot((snap) => {
+        if (snap.metadata && snap.metadata.hasPendingWrites) return;
         if (snap.exists) {
+          const remote = snap.data();
+          if (remote && remote._writeId && remote._writeId === cloud.lastWriteId) {
+            cloud.status = 'synced';
+            updateSyncUI();
+            return;
+          }
           cloud.isRemoteApply = true;
-          data = normalizeData(snap.data());
+          data = normalizeData(remote);
           try { localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(data)); } catch (e) {}
           cloud.isRemoteApply = false;
         } else {
-          // First time: check if local cache exists and migrate it
           try {
             const cached = localStorage.getItem(LOCAL_CACHE_KEY);
             if (cached) {
@@ -646,7 +650,6 @@
         }
         const json = await resp.json();
         const items = Array.isArray(json.items) ? json.items : [];
-        // Keep local events + replace old gcal events
         const localOnly = (data.events || []).filter(e => !e.gcalId);
         const imported = items.map(it => {
           const rawStart = (it.start && (it.start.dateTime || it.start.date)) || todayIso();
@@ -689,8 +692,9 @@
       if (!cloud.gcalToken) return;
       try {
         const startDt = ev.time && ev.time !== 'Весь день' ? `${ev.date}T${ev.time}:00` : null;
+        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
         const body = startDt
-          ? { summary: ev.title, start: { dateTime: startDt, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone }, end: { dateTime: `${ev.date}T${pad2((Number(ev.time.slice(0,2)) + 1) % 24)}:${ev.time.slice(3,5)}:00`, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone } }
+          ? { summary: ev.title, start: { dateTime: startDt, timeZone: tz }, end: { dateTime: `${ev.date}T${pad2((Number(ev.time.slice(0,2)) + 1) % 24)}:${ev.time.slice(3,5)}:00`, timeZone: tz } }
           : { summary: ev.title, start: { date: ev.date }, end: { date: ev.date } };
         const resp = await fetch('https://www.googleapis.com/calendar/v3/calendars/primary/events', {
           method: 'POST',
@@ -741,7 +745,7 @@
       ui.selectedProjectId = null;
       closeModal();
       renderAll();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo(0, 0);
     }
 
     function copyTextSafe(text) {
@@ -755,7 +759,6 @@
       document.body.removeChild(ta);
     }
 
-    // Voice AI Coach
     function buildCoachQueue() {
       const activeProjs = (data.projects || []).filter(p => p.status !== 'Сдано');
       const undone = (data.tasks || []).filter(t => !t.done);
@@ -789,7 +792,6 @@
       showToast('ИИ-Коуч остановлен');
     }
 
-    // ICS Export & Import
     function exportICS() {
       const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ProductionOS//RU'];
       (data.events || []).forEach(ev => {
@@ -826,7 +828,6 @@
       r.readAsText(file);
     }
 
-    // JSON Export & Resilient Import (supports .json, .md, .txt, BOM, markdown fences)
     function parseFlexibleJson(rawText) {
       let clean = String(rawText || '').replace(/^\uFEFF/, '').trim();
       const fenceMatch = clean.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -1025,7 +1026,7 @@
     }
 
     // ===================================================================
-    // 8. CLEAN NAMED MODAL FUNCTIONS (ZERO INLINE HTML IN ONCLICK)
+    // 8. CLEAN NAMED MODAL FUNCTIONS
     // ===================================================================
     function openNewProjectModal(projId = null) {
       const p = projId ? data.projects.find(x => x.id === projId) : null;
@@ -2004,17 +2005,18 @@
           <div class="card p-4 space-y-3 text-xs">
             <div class="flex items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
-                <img src="${pwa.icon192 || ''}" alt="Production OS" class="w-12 h-12 rounded-[12px] shrink-0 shadow-md" style="border:1px solid var(--border);" />
+                <div class="w-12 h-12 rounded-[12px] shrink-0 flex items-center justify-center shadow-md" style="background:#0E0E12; border:1px solid var(--border);">
+                  <div class="w-6 h-6 rounded-full flex items-center justify-center" style="border:2px solid var(--accent);"><div class="w-2.5 h-2.5 rounded-full" style="background:var(--accent);"></div></div>
+                </div>
                 <div class="min-w-0">
-                  <div class="font-bold text-sm">Приложение на телефон (PWA)</div>
-                  <div style="color:var(--muted);">${pwa.isStandalone ? 'Работает в полноэкранном режиме приложения' : 'Установите на главный экран без полосы браузера'}</div>
+                  <div class="font-bold text-sm">Ярлык на телефон</div>
+                  <div style="color:var(--muted);">Безопасный режим без динамического PWA-манифеста</div>
                 </div>
               </div>
-              <span class="font-mono-num text-[10px] font-bold px-2 py-1 rounded-[6px] shrink-0" style="background:${pwa.isStandalone ? 'var(--success-soft)' : 'var(--accent-soft)'}; color:${pwa.isStandalone ? 'var(--success)' : 'var(--accent)'};">${pwa.isStandalone ? 'PWA АКТИВЕН' : 'БРАУЗЕР'}</span>
+              <span class="font-mono-num text-[10px] font-bold px-2 py-1 rounded-[6px] shrink-0" style="background:var(--success-soft); color:var(--success);">SAFE</span>
             </div>
             <div class="flex flex-wrap gap-2">
-              ${!pwa.isStandalone ? `<button onclick="triggerPwaInstall()" class="btn-primary px-3.5 py-2">${pwa.deferredPrompt ? '📲 Установить в 1 клик' : '📲 Как установить на телефон'}</button>` : ''}
-              <button onclick="downloadAppIcon()" class="btn-secondary px-3 py-2">Скачать иконку (512×512)</button>
+              <button onclick="downloadAppIcon()" class="btn-secondary px-3 py-2">Скачать иконку (512×512 PNG)</button>
             </div>
           </div>
 
@@ -2045,215 +2047,28 @@
     }
 
     // ===================================================================
-    // 10. NAVIGATION & MASTER RENDER
-    // ===================================================================
-    function renderNav() {
-      document.documentElement.setAttribute('data-theme', ui.theme);
-      const tc = document.getElementById('metaThemeColor');
-      if (tc) tc.setAttribute('content', ui.theme === 'dark' ? '#0A0A0C' : '#F3F4F6');
-
-      const lbl = fmtLong(todayIso());
-      const sd = document.getElementById('sidebarDate'), md = document.getElementById('mobileHeaderDate');
-      if (sd) sd.textContent = lbl; if (md) md.textContent = lbl;
-
-      const dtb = document.getElementById('desktopThemeBtn'), mtb = document.getElementById('mobileThemeBtn');
-      if (dtb) dtb.textContent = ui.theme === 'dark' ? '☀️ Светлая' : '🌙 Тёмная';
-      if (mtb) mtb.textContent = ui.theme === 'dark' ? '☀️' : '🌙';
-
-      const uc = document.getElementById('sidebarUserCard');
-      if (uc && cloud.user) {
-        const photo = cloud.user.photoURL
-          ? `<img src="${esc(cloud.user.photoURL)}" alt="" class="w-7 h-7 rounded-full object-cover shrink-0" referrerpolicy="no-referrer" />`
-          : `<div class="w-7 h-7 rounded-full flex items-center justify-center font-bold shrink-0" style="background:var(--accent-soft);color:var(--accent);">${esc((cloud.user.email||'U')[0].toUpperCase())}</div>`;
-        uc.innerHTML = `
-          <div class="flex items-center gap-2 min-w-0">
-            ${photo}
-            <div class="min-w-0">
-              <div class="font-bold text-[11px] truncate">${esc(cloud.user.displayName || 'Владелец')}</div>
-              <div class="text-[10px] truncate" style="color:var(--muted);">${esc(cloud.user.email)}</div>
-            </div>
-          </div>
-          <button onclick="signOutApp()" class="btn-icon text-xs shrink-0" title="Выйти">⏻</button>
-        `;
-      }
-
-      const groups = [
-        { title: 'Основное', items: [['dashboard','Главная'],['today','Сегодня'],['projects','Проекты'],['analytics','Аналитика & KPI']] },
-        { title: 'Модули', items: [['calendar','Календарь'],['diary','Дневник'],['clients','Client CRM'],['finance','Финансы'],['estimates','Сметы'],['archive','Медиа-архив'],['ai','AI Workspace'],['equipment','Техника и Студия'],['inbox',`Инбокс`]] }
-      ];
-
-      document.getElementById('desktopNav').innerHTML = groups.map(g => `
-        <div>
-          <div class="px-2.5 mb-1 text-[10px] font-bold uppercase tracking-wider" style="color:var(--muted);">${g.title}</div>
-          <div class="space-y-0.5">
-            ${g.items.map(([id, name]) => `
-              <button onclick="setTab('${id}')" class="w-full text-left px-2.5 py-1.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer"
-                style="${ui.tab===id ? 'background:var(--accent-soft); color:var(--accent);' : 'color:var(--text);'}">${name}</button>
-            `).join('')}
-          </div>
-        </div>
-      `).join('');
-
-      const mobItems = [['dashboard','Главная','⊞'],['today','Сегодня','⏱'],['projects','Проекты','🎬'],['analytics','Аналитика','📊']];
-      document.getElementById('mobileNav').innerHTML = mobItems.map(([id, name, ic]) => `
-        <button onclick="setTab('${id}')" class="flex flex-col items-center py-1 rounded-[8px] cursor-pointer" style="${ui.tab===id ? 'background:var(--accent-soft); color:var(--accent);' : 'color:var(--muted);'}">
-          <span class="text-base leading-none">${ic}</span><span class="text-[10px] font-semibold mt-1">${name}</span>
-        </button>
-      `).join('') + `
-        <button onclick="openMobileMoreModal()" class="flex flex-col items-center py-1 rounded-[8px] cursor-pointer" style="color:var(--muted);">
-          <span class="text-base leading-none">☰</span><span class="text-[10px] font-semibold mt-1">Ещё</span>
-        </button>
-      `;
-    }
-
-    function renderAll() {
-      renderNav();
-      updateSyncUI();
-      const main = document.getElementById('appMain');
-      if (!main) return;
-      const map = {
-        dashboard: renderDashboard, today: renderToday, projects: renderProjects, analytics: renderAnalytics,
-        calendar: renderCalendar, diary: renderDiary, clients: renderClients, finance: renderFinance,
-        estimates: renderEstimates, archive: renderArchive, ai: renderAiWorkspace, equipment: renderEquipment,
-        inbox: renderInbox, settings: renderSettings
-      };
-      main.innerHTML = (map[ui.tab] || renderDashboard)();
-    }
-
-    // ===================================================================
-    // 11. PWA ICON GENERATOR & STANDALONE INSTALLER
+    // 11. SAFE ICON HELPER (NO DYNAMIC BLOB/SVG MANIFEST)
     // ===================================================================
     const pwa = {
       deferredPrompt: null,
-      icon192: '',
-      icon512: '',
       isStandalone: window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true
     };
 
-    function drawAppIconDataUrl(size) {
-      const c = document.createElement('canvas');
-      c.width = size;
-      c.height = size;
-      const ctx = c.getContext('2d');
-      const r = size * 0.22;
-
-      ctx.beginPath();
-      ctx.moveTo(r, 0); ctx.lineTo(size - r, 0); ctx.quadraticCurveTo(size, 0, size, r);
-      ctx.lineTo(size, size - r); ctx.quadraticCurveTo(size, size, size - r, size);
-      ctx.lineTo(r, size); ctx.quadraticCurveTo(0, size, 0, size - r);
-      ctx.lineTo(0, r); ctx.quadraticCurveTo(0, 0, r, 0); ctx.closePath();
-
-      const bgGrad = ctx.createLinearGradient(0, 0, size, size);
-      bgGrad.addColorStop(0, '#17171D');
-      bgGrad.addColorStop(1, '#09090C');
-      ctx.fillStyle = bgGrad;
-      ctx.fill();
-
-      const glow = ctx.createRadialGradient(size * 0.5, size * 0.48, size * 0.05, size * 0.5, size * 0.48, size * 0.45);
-      glow.addColorStop(0, 'rgba(255, 107, 43, 0.24)');
-      glow.addColorStop(1, 'rgba(255, 107, 43, 0)');
-      ctx.fillStyle = glow;
-      ctx.fill();
-
-      const pad = size * 0.16;
-      const len = size * 0.14;
-      ctx.strokeStyle = 'rgba(244, 244, 246, 0.28)';
-      ctx.lineWidth = Math.max(2, size * 0.028);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(pad, pad + len); ctx.lineTo(pad, pad); ctx.lineTo(pad + len, pad);
-      ctx.moveTo(size - pad - len, pad); ctx.lineTo(size - pad, pad); ctx.lineTo(size - pad, pad + len);
-      ctx.moveTo(pad, size - pad - len); ctx.lineTo(pad, size - pad); ctx.lineTo(pad + len, size - pad);
-      ctx.moveTo(size - pad - len, size - pad); ctx.lineTo(size - pad, size - pad); ctx.lineTo(size - pad, size - pad - len);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(size * 0.5, size * 0.48, size * 0.23, 0, Math.PI * 2);
-      ctx.strokeStyle = '#FF6B2B';
-      ctx.lineWidth = Math.max(3, size * 0.042);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(size * 0.5, size * 0.48, size * 0.095, 0, Math.PI * 2);
-      ctx.fillStyle = '#FF6B2B';
-      ctx.fill();
-
-      ctx.fillStyle = '#F4F4F6';
-      ctx.font = `800 ${Math.round(size * 0.11)}px Manrope, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('POS', size * 0.5, size * 0.83);
-
-      return c.toDataURL('image/png');
-    }
+    const PWA_SVG_ICON = "data:image/svg+xml," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#0E0E12"/><path d="M84 156V84h72M356 84h72v72M84 356v72h72M356 428h72v-72" fill="none" stroke="#F4F4F6" stroke-opacity="0.28" stroke-width="14" stroke-linecap="round"/><circle cx="256" cy="244" r="114" fill="none" stroke="#FF6B2B" stroke-width="22"/><circle cx="256" cy="244" r="46" fill="#FF6B2B"/><text x="256" y="432" text-anchor="middle" fill="#F4F4F6" font-family="sans-serif" font-weight="800" font-size="56">POS</text></svg>`
+    );
 
     function initPWA() {
-      try {
-        pwa.icon192 = drawAppIconDataUrl(192);
-        pwa.icon512 = drawAppIconDataUrl(512);
-
-        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0A0A0C"/><circle cx="32" cy="32" r="16" fill="none" stroke="#FF6B2B" stroke-width="3.5"/><circle cx="32" cy="32" r="7" fill="#FF6B2B"/></svg>`;
-        const fav = document.getElementById('pwaFavicon');
-        if (fav) fav.href = 'data:image/svg+xml,' + encodeURIComponent(svgIcon);
-
-        const apple = document.getElementById('pwaAppleIcon');
-        if (apple) apple.href = pwa.icon192;
-
-        const baseUrl = window.location.origin + window.location.pathname;
-        const manifestObj = {
-          name: 'Personal Production OS',
-          short_name: 'Production OS',
-          description: 'Личная система управления видеопродакшном и студией',
-          start_url: baseUrl,
-          scope: baseUrl.replace(/[^/]*$/, ''),
-          display: 'standalone',
-          orientation: 'portrait-primary',
-          background_color: '#0A0A0C',
-          theme_color: '#0A0A0C',
-          icons: [
-            { src: pwa.icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
-            { src: pwa.icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-          ]
-        };
-        const manEl = document.getElementById('pwaManifest');
-        if (manEl) manEl.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifestObj));
-      } catch (e) {}
-
-      window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        pwa.deferredPrompt = e;
-        renderAll();
-      });
-
-      window.addEventListener('appinstalled', () => {
-        pwa.deferredPrompt = null;
-        pwa.isStandalone = true;
-        showToast('Production OS установлено на экран');
-        renderAll();
-      });
+      // Dynamic Blob/SVG manifest intentionally disabled to prevent launcher crashes on Android/Xiaomi.
     }
 
     async function triggerPwaInstall() {
-      if (pwa.deferredPrompt) {
-        pwa.deferredPrompt.prompt();
-        const choice = await pwa.deferredPrompt.userChoice;
-        if (choice && choice.outcome === 'accepted') pwa.deferredPrompt = null;
-        return;
-      }
       openModal(`
         <div class="space-y-3 text-xs">
-          <div class="flex items-center justify-between"><h3 class="text-base font-bold">Установка на телефон</h3><button onclick="closeModal()" class="btn-icon">✕</button></div>
-          <div class="flex items-center gap-3 panel p-3">
-            <img src="${pwa.icon192}" alt="POS" class="w-12 h-12 rounded-[12px] shrink-0" />
-            <div><div class="font-bold text-sm">Production OS</div><div style="color:var(--muted);">Полноэкранный режим без полосы браузера</div></div>
-          </div>
+          <div class="flex items-center justify-between"><h3 class="text-base font-bold">Ярлык на телефон</h3><button onclick="closeModal()" class="btn-icon">✕</button></div>
           <div class="panel p-3 space-y-1">
-            <div class="font-bold" style="color:var(--accent);">Android (Chrome)</div>
-            <p style="color:var(--muted);">Нажмите три точки <strong>⋮</strong> справа сверху → <strong>«Добавить на главный экран»</strong> → <strong>Установить</strong>.</p>
-          </div>
-          <div class="panel p-3 space-y-1">
-            <div class="font-bold" style="color:var(--blue);">iPhone (Safari)</div>
-            <p style="color:var(--muted);">Нажмите <strong>«Поделиться»</strong> внизу экрана → <strong>«На экран «Домой»»</strong> → <strong>Добавить</strong>.</p>
+            <div class="font-bold" style="color:var(--accent);">Безопасный способ</div>
+            <p style="color:var(--muted);">Просто добавьте сайт в закладки браузера или используйте скачанную PNG-иконку, если ваш лаунчер поддерживает выбор иконок.</p>
           </div>
           <button onclick="closeModal()" class="btn-primary w-full py-2">Понятно</button>
         </div>
@@ -2261,14 +2076,24 @@
     }
 
     function downloadAppIcon() {
-      if (!pwa.icon512) return;
-      const a = document.createElement('a');
-      a.href = pwa.icon512;
-      a.download = 'production-os-icon-512.png';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      showToast('Иконка 512×512 скачана');
+      try {
+        const size = 512;
+        const c = document.createElement('canvas');
+        c.width = size; c.height = size;
+        const ctx = c.getContext('2d');
+        const img = new Image();
+        img.onload = () => {
+          ctx.drawImage(img, 0, 0, size, size);
+          const a = document.createElement('a');
+          a.href = c.toDataURL('image/png');
+          a.download = 'production-os-icon-512.png';
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          showToast('Иконка 512×512 скачана');
+        };
+        img.src = PWA_SVG_ICON;
+      } catch (e) {
+        showToast('Не удалось скачать иконку');
+      }
     }
 
     document.getElementById('modalBackdrop').addEventListener('click', (e) => {
