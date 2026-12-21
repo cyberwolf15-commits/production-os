@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ru" data-theme="dark">
 <head>
@@ -2047,6 +2048,93 @@
     }
 
     // ===================================================================
+    // 10. NAVIGATION & MASTER RENDER
+    // ===================================================================
+    function renderNav() {
+      document.documentElement.setAttribute('data-theme', ui.theme);
+      const tc = document.getElementById('metaThemeColor');
+      if (tc) tc.setAttribute('content', ui.theme === 'dark' ? '#0A0A0C' : '#F3F4F6');
+
+      const lbl = fmtLong(todayIso());
+      const sd = document.getElementById('sidebarDate');
+      const md = document.getElementById('mobileHeaderDate');
+      if (sd) sd.textContent = lbl;
+      if (md) md.textContent = lbl;
+
+      const dtb = document.getElementById('desktopThemeBtn');
+      const mtb = document.getElementById('mobileThemeBtn');
+      if (dtb) dtb.textContent = ui.theme === 'dark' ? '☀️ Светлая' : '🌙 Тёмная';
+      if (mtb) mtb.textContent = ui.theme === 'dark' ? '☀️' : '🌙';
+
+      const su = document.getElementById('sidebarUserCard');
+      if (su && cloud.user) {
+        const name = cloud.user.displayName || 'Владелец';
+        const email = cloud.user.email || '';
+        const av = cloud.user.photoURL
+          ? `<img src="${esc(cloud.user.photoURL)}" class="w-7 h-7 rounded-full object-cover shrink-0" referrerpolicy="no-referrer" />`
+          : `<div class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0" style="background:var(--accent-soft);color:var(--accent);">${esc((email||'U')[0].toUpperCase())}</div>`;
+        su.innerHTML = `<div class="flex items-center gap-2 min-w-0">${av}<div class="min-w-0"><div class="font-bold truncate text-[11px]">${esc(name)}</div><div class="truncate text-[10px]" style="color:var(--muted);">${esc(email)}</div></div></div>`;
+      }
+
+      const groups = [
+        { title: 'Основное', items: [['dashboard','Главная'],['today','Сегодня'],['projects','Проекты'],['analytics','Аналитика & KPI']] },
+        { title: 'Модули', items: [['calendar','Календарь'],['diary','Дневник'],['clients','Client CRM'],['finance','Финансы'],['estimates','Сметы'],['archive','Медиа-архив'],['ai','AI Workspace'],['equipment','Техника и Студия'],['inbox',`Инбокс (${(data.inbox||[]).length})`]] }
+      ];
+
+      const dNav = document.getElementById('desktopNav');
+      if (dNav) {
+        dNav.innerHTML = groups.map(g => `
+          <div>
+            <div class="px-2.5 mb-1 text-[10px] font-bold uppercase tracking-wider" style="color:var(--muted);">${g.title}</div>
+            <div class="space-y-0.5">
+              ${g.items.map(([id, name]) => `
+                <button onclick="setTab('${id}')" class="w-full text-left px-2.5 py-1.5 rounded-[8px] text-xs font-semibold cursor-pointer"
+                  style="${ui.tab===id ? 'background:var(--accent-soft); color:var(--accent);' : 'color:var(--text);'}">${name}</button>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      const mNav = document.getElementById('mobileNav');
+      if (mNav) {
+        const mobItems = [['dashboard','Главная','⊞'],['today','Сегодня','⏱'],['projects','Проекты','🎬'],['analytics','Аналитика','📊']];
+        mNav.innerHTML = mobItems.map(([id, name, ic]) => `
+          <button onclick="setTab('${id}')" class="flex flex-col items-center py-1 rounded-[8px] cursor-pointer" style="${ui.tab===id ? 'background:var(--accent-soft); color:var(--accent);' : 'color:var(--muted);'}">
+            <span class="text-base leading-none">${ic}</span><span class="text-[10px] font-semibold mt-1">${name}</span>
+          </button>
+        `).join('') + `
+          <button onclick="openMobileMoreModal()" class="flex flex-col items-center py-1 rounded-[8px] cursor-pointer" style="color:var(--muted);">
+            <span class="text-base leading-none">☰</span><span class="text-[10px] font-semibold mt-1">Ещё</span>
+          </button>
+        `;
+      }
+    }
+
+    function renderAll() {
+      renderNav();
+      const main = document.getElementById('appMain');
+      if (!main) return;
+      const map = {
+        dashboard: renderDashboard,
+        today: renderToday,
+        projects: renderProjects,
+        analytics: renderAnalytics,
+        calendar: renderCalendar,
+        diary: renderDiary,
+        clients: renderClients,
+        finance: renderFinance,
+        estimates: renderEstimates,
+        archive: renderArchive,
+        ai: renderAiWorkspace,
+        equipment: renderEquipment,
+        inbox: renderInbox,
+        settings: renderSettings
+      };
+      main.innerHTML = (map[ui.tab] || renderDashboard)();
+    }
+
+    // ===================================================================
     // 11. SAFE ICON HELPER (NO DYNAMIC BLOB/SVG MANIFEST)
     // ===================================================================
     const pwa = {
@@ -2108,3 +2196,4 @@
   </script>
 </body>
 </html>
+```
