@@ -947,7 +947,77 @@
         </div>
       `);
     }
+// --- БУДИЛЬНИК ТАЙМБЛОКОВ ---
+    const tbAlarm = {
+      enabled: localStorage.getItem('pos_tb_alarm') !== '0',
+      fired: {}
+    };
 
+    function playAlarmSound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [0, 0.25, 0.5].forEach((delay) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 880;
+          gain.gain.setValueAtTime(0.15, ctx.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + delay);
+          osc.stop(ctx.currentTime + delay + 0.2);
+        });
+      } catch (e) {}
+    }
+
+    function toggleTimeblockAlarm() {
+      tbAlarm.enabled = !tbAlarm.enabled;
+      localStorage.setItem('pos_tb_alarm', tbAlarm.enabled ? '1' : '0');
+      if (tbAlarm.enabled && 'Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission().catch(() => {});
+      }
+      renderAll();
+      showToast(tbAlarm.enabled ? '🔔 Будильник таймблоков включён' : '🔕 Будильник выключен');
+    }
+
+    function triggerTimeblockAlarm(hour, title) {
+      playAlarmSound();
+      if ('Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification(`⏰ Пора начать: ${hour}`, { body: title });
+        } catch (e) {}
+      }
+      openModal(`
+        <div class="text-center space-y-4 py-2">
+          <div class="text-4xl">⏰</div>
+          <div>
+            <div class="font-mono-num text-xs font-bold uppercase tracking-widest" style="color:var(--accent);">Наступило ${hour}</div>
+            <h3 class="text-lg font-extrabold mt-1">${esc(title)}</h3>
+            <p class="text-xs mt-1" style="color:var(--muted);">Пора приступить к запланированному блоку.</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="closeModal()" class="btn-secondary flex-1 py-2.5 text-xs">Понял</button>
+            <button onclick="closeModal(); setTab('today'); if(!ui.timerRunning) toggleTimer();" class="btn-primary flex-1 py-2.5 text-xs">▶ Начать (таймер)</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function checkTimeblockAlarms() {
+      if (!tbAlarm.enabled || !data || !data.timeblocks) return;
+      const now = new Date();
+      const hhmm = `${pad2(now.getHours())}:${pad2(now.getMinutes())}`;
+      const key = `${todayIso()}_${hhmm}`;
+      if (tbAlarm.fired[key]) return;
+      const title = data.timeblocks[hhmm];
+      if (title) {
+        tbAlarm.fired[key] = true;
+        triggerTimeblockAlarm(hhmm, title);
+      }
+    }
+
+    setInterval(checkTimeblockAlarms, 15000);
     function addTomorrowTask() {
       const inp = document.getElementById('tm-input');
       if (!inp || !inp.value.trim()) return;
@@ -1422,7 +1492,12 @@
               </section>
 
               <section class="card p-4 sm:p-5">
-                <h2 class="text-sm font-bold mb-3">Таймблокинг дня</h2>
+               <div class="flex items-center justify-between mb-3">
+  <h2 class="text-sm font-bold">Таймблокинг дня</h2>
+  <button onclick="toggleTimeblockAlarm()" class="btn-secondary px-2.5 py-1 text-[11px] font-semibold" style="${tbAlarm.enabled ? 'border-color:var(--accent); color:var(--accent);' : 'color:var(--muted);'}">
+    ${tbAlarm.enabled ? '🔔 Будильник вкл' : '🔕 Будильник выкл'}
+  </button>
+</div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                   ${HOURS_LIST.map(h => {
                     const v = (data.timeblocks || {})[h] || '';
