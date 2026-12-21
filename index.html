@@ -2655,6 +2655,57 @@
       `;
     }
 
+    function importJsonText(raw) {
+      try {
+        let txt = String(raw || '').replace(/^\uFEFF/, '').trim();
+        const firstBrace = txt.indexOf('{');
+        const lastBrace = txt.lastIndexOf('}');
+        if (firstBrace !== -1 && lastBrace > firstBrace) {
+          txt = txt.slice(firstBrace, lastBrace + 1);
+        }
+        const parsed = JSON.parse(txt);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          throw new Error('Ожидался объект JSON');
+        }
+        data = Object.assign(createEmptyData(), parsed);
+        saveData();
+        closeModal();
+        renderAll();
+        showToast('База успешно загружена и синхронизирована');
+        return true;
+      } catch (err) {
+        showToast('Ошибка JSON: ' + (err && err.message ? err.message : 'неверный формат'));
+        return false;
+      }
+    }
+
+    function importJsonFile(e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => importJsonText(ev.target.result);
+      r.readAsText(f, 'UTF-8');
+      e.target.value = '';
+    }
+
+    function openPasteJsonModal() {
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold">Вставить JSON текстом</h3>
+          <button type="button" onclick="closeModal()" class="btn-icon">✕</button>
+        </div>
+        <div class="space-y-3 text-xs">
+          <p style="color:var(--muted);">Скопируйте содержимое JSON-файла, вставьте его в поле ниже (Ctrl+V) и нажмите «Загрузить».</p>
+          <textarea id="paste-json-area" rows="10" placeholder='{"tasks": [...], "projects": [...]}' class="input-field w-full p-2.5 font-mono-num text-[11px] resize-y"></textarea>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal()" class="btn-secondary flex-1 py-2">Отмена</button>
+            <button type="button" onclick="importJsonText(document.getElementById('paste-json-area').value)" class="btn-primary flex-1 py-2">Загрузить в базу</button>
+          </div>
+        </div>
+      `);
+      setTimeout(() => document.getElementById('paste-json-area')?.focus(), 40);
+    }
+
     function renderSettings() {
       const userEmail = cloud.user ? cloud.user.email : '';
       const userName = cloud.user ? (cloud.user.displayName || 'Владелец') : '';
@@ -2679,9 +2730,10 @@
           </div>
           <div class="card p-4 space-y-3 text-xs">
             <div class="font-bold text-sm">Резервная копия (JSON)</div>
-            <div class="grid grid-cols-2 gap-2">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <button onclick="const b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); const u=URL.createObjectURL(b); const a=document.createElement('a'); a.href=u; a.download='production-os-backup.json'; a.click(); showToast('JSON скачан');" class="btn-primary py-2">Экспорт JSON</button>
-              <label class="btn-secondary py-2 text-center cursor-pointer">Импорт JSON<input type="file" accept=".json" class="hidden" onchange="const f=event.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=e=>{try{data=Object.assign(createEmptyData(),JSON.parse(e.target.result)); saveData(); renderAll(); showToast('База восстановлена');}catch{showToast('Ошибка JSON');}}; r.readAsText(f);" /></label>
+              <label class="btn-secondary py-2 text-center cursor-pointer">Импорт файла<input type="file" accept=".json,.txt,.md" class="hidden" onchange="importJsonFile(event)" /></label>
+              <button onclick="openPasteJsonModal()" class="btn-secondary py-2" style="color:var(--accent); border-color:var(--accent);">Вставить JSON</button>
             </div>
           </div>
           <div class="card p-4 flex items-center justify-between text-xs">
