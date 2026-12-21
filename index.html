@@ -314,6 +314,9 @@
     const EQUIP_STATUSES = ['Готово', 'На съёмке', 'В аренде', 'Требует проверки', 'В ремонте', 'Неисправен'];
     const ARCHIVE_FOLDERS = ['01_BRIEF','02_PREPRODUCTION','03_FOOTAGE','04_AUDIO','05_PROJECT_FILES','06_PROXIES','07_EXPORTS','08_CLIENT_REVIEW','09_ARCHIVE'];
 
+    const DEFAULT_VIDEO_KEYWORDS = ['premiere pro', 'after effects', 'davinci resolve', 'photoshop', 'illustrator', 'audition', 'media encoder', 'blender', 'comfyui'];
+    const DEFAULT_DEV_KEYWORDS = ['visual studio code', 'vs code', 'unity', 'production os', 'github', 'gemini'];
+
     const ESTIMATE_TEMPLATES = {
       'Рекламный ролик': [
         { name: 'Режиссура и концепция', cost: 80000, price: 150000 },
@@ -403,7 +406,9 @@
         aiPrompts: [],
         equipment: [],
         studioRooms: [],
-        inbox: []
+        inbox: [],
+        videoKeywords: [...DEFAULT_VIDEO_KEYWORDS],
+        devKeywords: [...DEFAULT_DEV_KEYWORDS]
       };
     }
 
@@ -425,7 +430,9 @@
         aiPrompts: Array.isArray(raw.aiPrompts) ? raw.aiPrompts : [],
         equipment: Array.isArray(raw.equipment) ? raw.equipment : [],
         studioRooms: Array.isArray(raw.studioRooms) ? raw.studioRooms : [],
-        inbox: Array.isArray(raw.inbox) ? raw.inbox : []
+        inbox: Array.isArray(raw.inbox) ? raw.inbox : [],
+        videoKeywords: Array.isArray(raw.videoKeywords) && raw.videoKeywords.length ? raw.videoKeywords : [...DEFAULT_VIDEO_KEYWORDS],
+        devKeywords: Array.isArray(raw.devKeywords) && raw.devKeywords.length ? raw.devKeywords : [...DEFAULT_DEV_KEYWORDS]
       };
     }
 
@@ -882,21 +889,7 @@
       ui.newTaskDraft = ''; saveData(); renderAll();
     }
 
-    function formatTimer(sec) { return `${pad2(Math.floor(sec/60))}:${pad2(sec%60)}`; }
-
-    function getRemainingHourSeconds() {
-      const now = new Date();
-      const left = (60 - now.getMinutes()) * 60 - now.getSeconds();
-      return Math.max(60, left);
-    }
-
-    function getCurrentHourSlotLabel() {
-      const now = new Date();
-      const h = now.getHours();
-      return `${pad2(h)}:00–${pad2((h + 1) % 24)}:00`;
-    }
-
-    async function setTrackerTrackingState(active, label = 'Блок', mode = '50') {
+    async function setTrackerTrackingState(active, label = 'Блок', mode = '50', focusKind = 'auto') {
       if (!cloud.user) return;
       try {
         const docRef = fbDb.collection('production_os').doc('pc_tracker');
@@ -908,7 +901,10 @@
             sessionId,
             sessionLabel: label,
             sessionMode: String(mode),
-            sessionStartedAt: Date.now()
+            sessionKind: focusKind,
+            sessionStartedAt: Date.now(),
+            videoKeywords: data.videoKeywords || DEFAULT_VIDEO_KEYWORDS,
+            devKeywords: data.devKeywords || DEFAULT_DEV_KEYWORDS
           }, { merge: true });
         } else {
           await docRef.set({
@@ -917,6 +913,53 @@
           }, { merge: true });
         }
       } catch (e) {}
+    }
+
+    async function syncTrackerKeywordsToCloud() {
+      if (!cloud.user) return;
+      try {
+        await fbDb.collection('production_os').doc('pc_tracker').set({
+          videoKeywords: data.videoKeywords || DEFAULT_VIDEO_KEYWORDS,
+          devKeywords: data.devKeywords || DEFAULT_DEV_KEYWORDS
+        }, { merge: true });
+      } catch (e) {}
+    }
+
+    function addTrackerKeyword(kind) {
+      const inp = document.getElementById(`kw-inp-${kind}`);
+      const val = (inp ? inp.value : '').trim().toLowerCase();
+      if (!val) return;
+      const key = kind === 'video' ? 'videoKeywords' : 'devKeywords';
+      if (!Array.isArray(data[key])) data[key] = kind === 'video' ? [...DEFAULT_VIDEO_KEYWORDS] : [...DEFAULT_DEV_KEYWORDS];
+      if (data[key].includes(val)) { showToast('Уже в списке'); return; }
+      data[key].push(val);
+      if (inp) inp.value = '';
+      saveData();
+      syncTrackerKeywordsToCloud();
+      renderAll();
+      showToast(`Добавлено: ${val}`);
+    }
+
+    function removeTrackerKeyword(kind, idx) {
+      const key = kind === 'video' ? 'videoKeywords' : 'devKeywords';
+      if (!Array.isArray(data[key])) return;
+      data[key].splice(idx, 1);
+      saveData();
+      syncTrackerKeywordsToCloud();
+      renderAll();
+    }
+
+    function detectFocusKind() {
+      if (ui.timerProjectId) {
+        const proj = (data.projects || []).find(p => p.id === ui.timerProjectId);
+        if (proj) return isDevProject(proj) ? 'dev' : 'video';
+      }
+      const hourKey = `${pad2(new Date().getHours())}:00`;
+      const tbText = String((data.timeblocks || {})[hourKey] || '').toLowerCase();
+      if (!tbText) return 'auto';
+      if (/(reel|рил|монтаж|видео|свадьб|клип|цвет|звук|premiere|after|davinci)/.test(tbText)) return 'video';
+      if (/(dev|код|сайт|app|бот|скрипт|github|unity|ai|разработ)/.test(tbText)) return 'dev';
+      return 'auto';
     }
 
     function startMicroSprint() {
@@ -955,10 +998,11 @@
           }
         }
         ui.timerRunning = true;
+        const focusKind = detectFocusKind();
         const label = ui.timerMode === '5'
           ? '5 мин старт'
           : (ui.timerMode === 'hour' ? `Час ${ui.timerHourLabel || getCurrentHourSlotLabel()}` : 'Фокус 50 мин');
-        setTrackerTrackingState(true, label, ui.timerMode);
+        setTrackerTrackingState(true, label, ui.timerMode, focusKind);
         ui.timerInterval = setInterval(() => {
           if (ui.timerLeft > 0) {
             ui.timerLeft--;
@@ -2395,6 +2439,45 @@ function openSessionDetailByHour(hourStr) {
               <button onclick="exportJsonBackup()" class="btn-primary px-3.5 py-2">Экспорт JSON</button>
               <label class="btn-secondary px-3.5 py-2 cursor-pointer">Импорт файла<input type="file" accept=".json,.md,.txt" class="hidden" onchange="importJsonFile(event)" /></label>
               <button onclick="openPasteJsonModal()" class="btn-secondary px-3.5 py-2">Вставить JSON</button>
+            </div>
+          </div>
+
+          <div class="card p-4 space-y-4 text-xs">
+            <div>
+              <div class="font-bold text-sm">🖥 Источники работы (Windows-трекер)</div>
+              <p class="mt-0.5" style="color:var(--muted);">Ключевые слова из заголовков окон. Автоматически синхронизируются с <code>tracker.py</code>.</p>
+            </div>
+
+            <div class="space-y-2">
+              <div class="font-bold" style="color:var(--accent);">🎬 Видео / Монтаж</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${(data.videoKeywords || DEFAULT_VIDEO_KEYWORDS).map((kw, i) => `
+                  <span class="panel px-2 py-1 inline-flex items-center gap-1.5 font-mono-num text-[11px]">
+                    <span>${esc(kw)}</span>
+                    <button onclick="removeTrackerKeyword('video', ${i})" class="opacity-60 hover:opacity-100 cursor-pointer" style="color:var(--danger);">✕</button>
+                  </span>
+                `).join('')}
+              </div>
+              <form onsubmit="event.preventDefault(); addTrackerKeyword('video');" class="flex gap-2">
+                <input id="kw-inp-video" type="text" placeholder="Например: capcut, lightroom…" class="input-field flex-1 px-2.5 py-1.5" />
+                <button type="submit" class="btn-primary px-3 py-1.5">Добавить</button>
+              </form>
+            </div>
+
+            <div class="space-y-2 pt-2 border-t" style="border-color:var(--border);">
+              <div class="font-bold" style="color:var(--blue);">💻 Разработка / Dev</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${(data.devKeywords || DEFAULT_DEV_KEYWORDS).map((kw, i) => `
+                  <span class="panel px-2 py-1 inline-flex items-center gap-1.5 font-mono-num text-[11px]">
+                    <span>${esc(kw)}</span>
+                    <button onclick="removeTrackerKeyword('dev', ${i})" class="opacity-60 hover:opacity-100 cursor-pointer" style="color:var(--danger);">✕</button>
+                  </span>
+                `).join('')}
+              </div>
+              <form onsubmit="event.preventDefault(); addTrackerKeyword('dev');" class="flex gap-2">
+                <input id="kw-inp-dev" type="text" placeholder="Например: figma, notion, chatgpt…" class="input-field flex-1 px-2.5 py-1.5" />
+                <button type="submit" class="btn-primary px-3 py-1.5">Добавить</button>
+              </form>
             </div>
           </div>
         </div>
