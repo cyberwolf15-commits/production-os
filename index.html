@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+!DOCTYPE html>
 <html lang="ru" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
@@ -170,9 +170,9 @@
       </div>
 
       <div id="authStatusMsg" class="text-xs px-3 py-2 rounded-[9px] hidden" style="background:var(--danger-soft); color:var(--danger);"></div>
-      <div id="authLoadingState" class="text-xs py-2" style="color:var(--muted);">Проверка авторизации…</div>
+      <div id="authLoadingState" class="text-xs py-2 hidden" style="color:var(--muted);">Проверка авторизации…</div>
 
-      <button id="googleSignInBtn" onclick="signInWithGoogle()" class="btn-primary w-full py-3 px-4 text-sm hidden items-center justify-center gap-2">
+      <button id="googleSignInBtn" onclick="signInWithGoogle()" class="btn-primary w-full py-3 px-4 text-sm flex items-center justify-center gap-2">
         <span>Войти через Google</span>
       </button>
     </div>
@@ -376,5 +376,4 @@
       const daysInMonth = new Date(year, month + 1, 0).getDate();
       const prevDays = new Date(year, month, 0).getDate();
       const cells = [];
-      for (let i = startOffset - 1; i >= 0; i--) {
- 
+      for (let i = startOffset - 1; i >= 0; i--
