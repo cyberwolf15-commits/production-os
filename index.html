@@ -289,16 +289,14 @@
       user: null,
       status: 'connecting',
       unsub: null,
-      saveTimer: null,
       trackerUnsub: null,
+      saveTimer: null,
       isRemoteApply: false,
       lastWriteId: '',
       gcalToken: sessionStorage.getItem('pos_gcal_token') || ''
     };
-    let pcTracker = null;
 
-    // ===================================================================
-    // 2. CONSTANTS & DUAL PIPELINES (VIDEO / DEV)
+    let pcTracker = null;
     // ===================================================================
     const MONTHS_NOM = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
     const MONTHS_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
@@ -541,14 +539,15 @@
         cloud.status = 'error';
         updateSyncUI();
         showErrorBanner('Нет доступа к базе Firestore: ' + (err.message || err));
-        if (cloud.trackerUnsub) cloud.trackerUnsub();
+      });
+
+      if (cloud.trackerUnsub) cloud.trackerUnsub();
       cloud.trackerUnsub = fbDb.collection('production_os').doc('pc_tracker').onSnapshot((snap) => {
         if (snap.exists) {
           pcTracker = snap.data();
           if (ui.tab === 'today') renderAll();
         }
       }, () => {});
-      });
     }
 
     function showAuthError(msg) {
@@ -584,6 +583,7 @@
 
     async function signOutApp() {
       if (cloud.unsub) { cloud.unsub(); cloud.unsub = null; }
+      if (cloud.trackerUnsub) { cloud.trackerUnsub(); cloud.trackerUnsub = null; }
       cloud.user = null;
       sessionStorage.removeItem('pos_gcal_token');
       cloud.gcalToken = '';
@@ -594,7 +594,6 @@
     let authFallbackTimer = null;
 
     function initFirebaseAuth() {
-      // Страховка: если Firebase Auth долго отвечает (например, в Инкогнито), всё равно показываем кнопку входа
       authFallbackTimer = setTimeout(() => {
         const loadEl = document.getElementById('authLoadingState');
         const btn = document.getElementById('googleSignInBtn');
@@ -956,7 +955,8 @@
         </div>
       `);
     }
-// --- БУДИЛЬНИК ТАЙМБЛОКОВ ---
+
+    // --- БУДИЛЬНИК ТАЙМБЛОКОВ ---
     const tbAlarm = {
       enabled: localStorage.getItem('pos_tb_alarm') !== '0',
       fired: {}
@@ -1027,6 +1027,7 @@
     }
 
     setInterval(checkTimeblockAlarms, 15000);
+
     function addTomorrowTask() {
       const inp = document.getElementById('tm-input');
       if (!inp || !inp.value.trim()) return;
@@ -1471,42 +1472,11 @@
             <div class="lg:col-span-7 space-y-5">
               <section class="card p-4 sm:p-5">
                 <div class="flex items-center justify-between mb-3">
-                  <h2 class="text-sm font-bold">Три главные задачи</h2>
-                  <span class="font-mono-num text-xs" style="color:var(--muted);">${data.tasks.length}/3</span>
+                  <h2 class="text-sm font-bold">Таймблокинг дня</h2>
+                  <button onclick="toggleTimeblockAlarm()" class="btn-secondary px-2.5 py-1 text-[11px] font-semibold" style="${tbAlarm.enabled ? 'border-color:var(--accent); color:var(--accent);' : 'color:var(--muted);'}">
+                    ${tbAlarm.enabled ? '🔔 Будильник вкл' : '🔕 Будильник выкл'}
+                  </button>
                 </div>
-                <div class="space-y-2 mb-3">
-                  ${data.tasks.map((tk, i) => `
-                    <div class="panel p-3" style="border-color:${i===0?'var(--accent)':'var(--border)'};">
-                      <div class="flex items-start gap-2.5">
-                        <input type="checkbox" class="chk mt-0.5" ${tk.done?'checked':''} onchange="toggleTask('${tk.id}')" />
-                        <div class="flex-1 min-w-0">
-                          ${ui.editingTaskId === tk.id ? `
-                            <div class="flex gap-1.5"><input id="edit-t-${tk.id}" type="text" value="${esc(tk.title)}" class="input-field px-2.5 py-1 text-xs flex-1" onkeydown="if(event.key==='Enter') saveEditTask('${tk.id}')" /><button onclick="saveEditTask('${tk.id}')" class="btn-primary px-2.5 py-1 text-xs">Ок</button></div>
-                          ` : `<div class="text-sm font-medium ${tk.done?'line-through opacity-50':''}">${i===0?'<span style="color:var(--accent);">★</span> ':''}${esc(tk.title)}</div>`}
-                        </div>
-                      </div>
-                      <div class="flex justify-end gap-1 mt-2 pt-2 border-t" style="border-color:var(--border);">
-                        <button onclick="moveTask(${i},-1)" class="btn-icon text-xs">↑</button>
-                        <button onclick="moveTask(${i},1)" class="btn-icon text-xs">↓</button>
-                        <button onclick="startEditTask('${tk.id}')" class="btn-icon text-xs">✎</button>
-                        <button onclick="deleteTask('${tk.id}')" class="btn-icon btn-icon-danger text-xs">✕</button>
-                      </div>
-                    </div>
-                  `).join('')}
-                </div>
-                <div class="flex gap-2">
-                  <input id="new-task-input" type="text" value="${esc(ui.newTaskDraft)}" oninput="ui.newTaskDraft=this.value" onkeydown="if(event.key==='Enter') addNewTask()" placeholder="${data.tasks.length>=3?'Лимит 3 задачи':'Новая задача...'}" class="input-field px-3 py-2 text-xs flex-1" ${data.tasks.length>=3?'disabled':''} />
-                  <button onclick="addNewTask()" class="btn-primary px-4 py-2 text-xs" ${data.tasks.length>=3?'disabled':''}>+</button>
-                </div>
-              </section>
-
-              <section class="card p-4 sm:p-5">
-               <div class="flex items-center justify-between mb-3">
-  <h2 class="text-sm font-bold">Таймблокинг дня</h2>
-  <button onclick="toggleTimeblockAlarm()" class="btn-secondary px-2.5 py-1 text-[11px] font-semibold" style="${tbAlarm.enabled ? 'border-color:var(--accent); color:var(--accent);' : 'color:var(--muted);'}">
-    ${tbAlarm.enabled ? '🔔 Будильник вкл' : '🔕 Будильник выкл'}
-  </button>
-</div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                   ${HOURS_LIST.map(h => {
                     const v = (data.timeblocks || {})[h] || '';
@@ -1539,6 +1509,7 @@
                   <input type="checkbox" class="chk" ${data.firstHourDone?'checked':''} onchange="data.firstHourDone=!data.firstHourDone; saveData(); renderAll();" />
                   <span class="font-semibold">Первый час отработан</span>
                 </label>
+
                 <div class="mt-3 pt-3 border-t space-y-2 text-xs" style="border-color:var(--border);">
                   <div class="flex items-center justify-between">
                     <span class="font-bold">🖥 Фокус на ПК</span>
@@ -1556,33 +1527,6 @@
                       <span>Отвлечения: <strong style="color:var(--text);">${Math.round((Number(pcTracker.distractSec)||0)/60)} мин</strong></span>
                     </div>
                   ` : ''}
-                </div>
-              </section>
-
-              <section class="card p-4 sm:p-5 space-y-3">
-                <div class="flex items-center justify-between">
-                  <h2 class="text-sm font-bold">Вечер: закрыть день</h2>
-                  <span class="font-mono-num text-xs font-bold px-2 py-0.5 rounded-[6px]" style="color:${st.color}; background:${st.bg};">${eff}%</span>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <div>
-                    <label class="block text-[11px] mb-1" style="color:var(--muted);">Заработано (AMD)</label>
-                    <input type="text" value="${esc(data.todayEarned||'')}" oninput="data.todayEarned=this.value; saveData();" placeholder="0" class="input-field w-full px-3 py-1.5 text-xs font-mono-num" />
-                  </div>
-                  <div class="flex flex-col justify-end">
-                    <label class="panel px-3 py-1.5 flex items-center justify-between cursor-pointer text-xs font-semibold" style="${data.todayWeed?'border-color:var(--success);background:var(--success-soft);color:var(--success);':''}">
-                      <span>Травка</span>
-                      <input type="checkbox" class="chk-green" ${data.todayWeed?'checked':''} onchange="data.todayWeed=!data.todayWeed; saveData(); renderAll();" />
-                    </label>
-                  </div>
-                </div>
-                <textarea rows="2" oninput="data.todayComment=this.value; saveData();" placeholder="Комментарий к дню..." class="input-field w-full p-2.5 text-xs resize-none">${esc(data.todayComment||'')}</textarea>
-                <button onclick="closeDayAndTransfer()" class="btn-primary w-full py-2 text-xs">Закрыть день и перенести невыполненные</button>
-
-                <div class="pt-3 border-t space-y-2" style="border-color:var(--border);">
-                  <div class="text-[11px] font-bold uppercase" style="color:var(--muted);">Задачи на завтра (${data.tomorrowTasks.length}/3)</div>
-                  ${data.tomorrowTasks.map(tm => `<div class="panel px-2.5 py-1.5 flex justify-between text-xs"><span>${esc(tm.title)}</span><button onclick="data.tomorrowTasks=data.tomorrowTasks.filter(x=>x.id!=='${tm.id}'); saveData(); renderAll();" class="text-red-400 cursor-pointer">✕</button></div>`).join('')}
-                  <div class="flex gap-1.5"><input id="tm-input" type="text" placeholder="На завтра..." class="input-field flex-1 px-2.5 py-1.5 text-xs" onkeydown="if(event.key==='Enter') addTomorrowTask()" /><button onclick="addTomorrowTask()" class="btn-secondary px-3 py-1.5 text-xs">+</button></div>
                 </div>
               </section>
             </div>
