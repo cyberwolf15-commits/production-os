@@ -1029,10 +1029,80 @@
             </div>
           </form>
         </div>
-      `);
-    }
+        `);
+}
 
-    // --- БУДИЛЬНИК ТАЙМБЛОКОВ ---
+function openSessionDetailModal(sessionIndex) {
+  if (!pcTracker || !Array.isArray(pcTracker.sessions)) return;
+  const fmtDur = (sec) => sec < 60 ? `${sec} сек` : `${Math.round(sec / 60)} мин`;
+  const parseAppsMap = (appsNode) => {
+    const raw = (appsNode && appsNode.mapValue && appsNode.mapValue.fields)
+      ? Object.fromEntries(Object.entries(appsNode.mapValue.fields).map(([k, v]) => [k, Number(v.integerValue || 0)]))
+      : (appsNode || {});
+    return Object.entries(raw)
+      .map(([name, sec]) => [name, Number(sec) || 0])
+      .filter(([, sec]) => sec > 0)
+      .sort((a, b) => b[1] - a[1]);
+  };
+
+  const item = pcTracker.sessions[sessionIndex];
+  if (!item) return;
+  const f = item && item.mapValue && item.mapValue.fields ? item.mapValue.fields : item;
+  const label = f.label?.stringValue ?? f.label ?? 'Блок';
+  const workSec = Number(f.workSec?.integerValue ?? f.workSec ?? 0);
+  const distractSec = Number(f.distractSec?.integerValue ?? f.distractSec ?? 0);
+  const total = Math.max(1, workSec + distractSec);
+  const focusPct = Number(f.focusPct?.integerValue ?? f.focusPct ?? Math.round((workSec / total) * 100));
+  const startedAt = Number(f.startedAt?.integerValue ?? f.startedAt ?? 0);
+  const endedAt = Number(f.endedAt?.integerValue ?? f.endedAt ?? 0);
+  const fmtClock = (ms) => {
+    if (!ms) return '—';
+    const d = new Date(ms);
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+  };
+  const apps = parseAppsMap(f.apps);
+
+  openModal(`
+    <div class="space-y-4 text-xs">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="font-mono-num text-[10px] uppercase tracking-wider" style="color:var(--muted);">История блока</div>
+          <h3 class="text-base font-bold mt-0.5">${esc(label)}</h3>
+          <div class="font-mono-num text-[11px] mt-0.5" style="color:var(--muted);">${fmtClock(startedAt)} — ${fmtClock(endedAt)}</div>
+        </div>
+        <button onclick="closeModal()" class="btn-icon">✕</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <div class="panel p-2.5"><div style="color:var(--muted);">Фокус</div><div class="font-mono-num text-base font-bold mt-0.5" style="color:${effStyle(focusPct).color};">${focusPct}%</div></div>
+        <div class="panel p-2.5"><div style="color:var(--muted);">Работа</div><div class="font-mono-num text-base font-bold mt-0.5" style="color:var(--success);">${fmtDur(workSec)}</div></div>
+        <div class="panel p-2.5"><div style="color:var(--muted);">Отвлечения</div><div class="font-mono-num text-base font-bold mt-0.5" style="color:var(--warning);">${fmtDur(distractSec)}</div></div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-[10px] font-bold uppercase tracking-wider" style="color:var(--muted);">Все окна в этом блоке</div>
+        ${apps.length ? apps.map(([appName, sec]) => {
+          const pct = Math.max(4, Math.round((sec / total) * 100));
+          return `
+            <div class="panel p-2.5 space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="font-semibold truncate pr-2">${esc(appName)}</span>
+                <span class="font-mono-num shrink-0" style="color:var(--muted);">${fmtDur(sec)} (${pct}%)</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full overflow-hidden" style="background:var(--card);">
+                <div class="h-full rounded-full" style="width:${pct}%; background:var(--accent);"></div>
+              </div>
+            </div>
+          `;
+        }).join('') : `<div class="panel p-3 text-center" style="color:var(--muted);">Нет данных по окнам</div>`}
+      </div>
+
+      <button onclick="closeModal()" class="btn-secondary w-full py-2">Закрыть</button>
+    </div>
+  `);
+}
+
+// --- БУДИЛЬНИК ТАЙМБЛОКОВ ---
     const tbAlarm = {
       enabled: localStorage.getItem('pos_tb_alarm') !== '0',
       fired: {}
@@ -1648,27 +1718,27 @@
                         </div>
                       ` : ''}
 
-                      ${sessions.length ? `
-                        <div class="space-y-1.5 pt-2 border-t" style="border-color:var(--border);">
-                          <div class="text-[10px] font-bold uppercase tracking-wider" style="color:var(--muted);">Завершённые блоки (${sessions.length})</div>
-                          ${sessions.slice(0, 5).map((s) => {
-                            const topApps = s.apps.slice(0, 3).map(([n, sec]) => `${esc(n)} ${fmtDur(sec)}`).join(' · ');
-                            return `
-                              <div class="panel p-2 space-y-1 text-[11px]">
-                                <div class="flex items-center justify-between">
-                                  <span class="font-semibold">${esc(s.label)} ${s.timeStr ? `<span class="font-mono-num opacity-70">${s.timeStr}</span>` : ''}</span>
-                                  <span class="font-mono-num font-bold" style="color:${effStyle(s.focusPct).color};">${s.focusPct}%</span>
-                                </div>
-                                <div class="flex justify-between opacity-80">
-                                  <span>Работа: ${fmtDur(s.workSec)}</span>
-                                  <span>Отвлечения: ${fmtDur(s.distractSec)}</span>
-                                </div>
-                                ${topApps ? `<div class="text-[10px] truncate" style="color:var(--muted);">${topApps}</div>` : ''}
-                              </div>
-                            `;
-                          }).join('')}
-                        </div>
-                      ` : ''}
+                    ${sessions.length ? `
+                    <div class="space-y-1.5 pt-2 border-t" style="border-color:var(--border);">
+                      <div class="text-[10px] font-bold uppercase tracking-wider" style="color:var(--muted);">Завершённые блоки (${sessions.length})</div>
+                      ${sessions.slice(0, 5).map((s, idx) => {
+                        const topApps = s.apps.slice(0, 3).map(([n, sec]) => `${esc(n)}${fmtDur(sec)}`).join(' · ');
+                        return `
+                          <div onclick="openSessionDetailModal(${idx})" class="panel p-2 space-y-1 text-[11px] cursor-pointer hover:border-[var(--accent)]">
+                            <div class="flex items-center justify-between">
+                              <span class="font-semibold">${esc(s.label)}${s.timeStr ? `<span class="font-mono-num opacity-70">${s.timeStr}</span>` : ''}</span>
+                              <span class="font-mono-num font-bold" style="color:${effStyle(s.focusPct).color};">${s.focusPct}%</span>
+                            </div>
+                            <div class="flex justify-between opacity-80">
+                              <span>Работа: ${fmtDur(s.workSec)}</span>
+                              <span>Отвлечения: ${fmtDur(s.distractSec)}</span>
+                            </div>
+                            ${topApps ? `<div class="text-[10px] truncate" style="color:var(--muted);">${topApps}</div>` : ''}
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  ` : ''}
                     `;
                   })() : ''}
                 </div>
