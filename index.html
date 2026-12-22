@@ -1076,7 +1076,31 @@ const ui = {
       setTrackerTrackingState(false);
       renderAll();
     }
+function finishTimerEarly() {
+  const elapsed = Math.max(0, ui.timerTotal - ui.timerLeft);
+  if (elapsed < 60) {
+    showToast('Прошло меньше минуты — просто нажми «Сброс»');
+    return;
+  }
+  clearInterval(ui.timerInterval);
+  ui.timerRunning = false;
+  setTrackerTrackingState(false);
 
+  const mins = Math.max(1, Math.round(elapsed / 60));
+  const proj = data.projects.find(p => p.id === ui.timerProjectId);
+  if (proj) proj.trackedMinutes = (Number(proj.trackedMinutes) || 0) + mins;
+  data.workSessions.unshift({
+    id: uid('ws'),
+    date: todayIso(),
+    minutes: mins,
+    projectName: proj ? proj.name : 'Без проекта'
+  });
+
+  ui.timerLeft = ui.timerMode === 'hour' ? getRemainingHourSeconds() : ui.timerTotal;
+  saveData();
+  renderAll();
+  showToast(`✓ Сессия ${mins} мин завершена досрочно и сохранена`);
+}
     function setTimeblock(h, val) {
       if (!data.timeblocks) data.timeblocks = {};
       if (!val) delete data.timeblocks[h]; else data.timeblocks[h] = val;
@@ -1870,6 +1894,7 @@ function openSessionDetailByHour(hourStr) {
                 })()}
                 <div class="flex gap-2 mb-2">
                   <button onclick="toggleTimer()" class="btn-primary flex-1 py-2 text-xs">${ui.timerRunning?'Пауза':'Старт'}</button>
+                  <button onclick="finishTimerEarly()" class="btn-secondary px-3 py-2 text-xs" style="border-color:var(--success); color:var(--success);" title="Завершить и сохранить отработанное время">✓ Завершить</button>
                   <button onclick="resetTimer()" class="btn-secondary px-3 py-2 text-xs">Сброс</button>
                 </div>
                 <div class="grid grid-cols-3 gap-2 mb-3">
