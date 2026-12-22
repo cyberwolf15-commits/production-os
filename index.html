@@ -1084,6 +1084,26 @@ const ui = {
     }
     function openTimeblockModal(h) {
   const cur = (data.timeblocks || {})[h] || '';
+  const tasks = (data.tasks || []).filter(t => !t.done);
+  const projs = (data.projects || []).filter(p => !isProjectDone(p));
+
+  const taskBtns = tasks.map(t => `
+    <button type="button" onclick="setTimeblock('${h}', ${JSON.stringify(t.title)}); closeModal();"
+      class="panel px-2.5 py-1.5 text-left text-[11px] font-semibold hover:border-[var(--accent)] cursor-pointer truncate">
+      ★ ${esc(t.title)}
+    </button>
+  `).join('');
+
+  const projBtns = projs.map(p => {
+    const dev = isDevProject(p);
+    return `
+      <button type="button" onclick="setTimeblock('${h}', ${JSON.stringify(p.name)}); closeModal();"
+        class="panel px-2.5 py-1.5 text-left text-[11px] font-semibold hover:border-[var(--accent)] cursor-pointer truncate">
+        ${dev ? '💻' : '🎬'} ${esc(p.name)}
+      </button>
+    `;
+  }).join('');
+
   openModal(`
     <div class="space-y-3 text-xs">
       <div class="flex items-center justify-between">
@@ -1091,12 +1111,18 @@ const ui = {
         <button onclick="closeModal()" class="btn-icon">✕</button>
       </div>
       <form onsubmit="event.preventDefault(); setTimeblock('${h}', document.getElementById('tb-val').value.trim()); closeModal();" class="space-y-2.5">
-        <input id="tb-val" type="text" value="${esc(cur)}" placeholder="Например: Монтаж Reels, Код..." class="input-field w-full px-3 py-2 text-sm" autofocus />
+        <input id="tb-val" type="text" value="${esc(cur)}" placeholder="Или введи свой текст..." class="input-field w-full px-3 py-2 text-sm" autofocus />
         <div class="flex gap-2">
           <button type="button" onclick="setTimeblock('${h}', ''); closeModal();" class="btn-secondary flex-1 py-2" style="color:var(--danger);">Очистить</button>
           <button type="submit" class="btn-primary flex-1 py-2">Сохранить</button>
         </div>
       </form>
+      ${(taskBtns || projBtns) ? `
+        <div class="pt-2 border-t space-y-2" style="border-color:var(--border);">
+          ${taskBtns ? `<div class="space-y-1"><div class="text-[10px] font-bold uppercase" style="color:var(--muted);">Задачи на сегодня</div><div class="grid grid-cols-1 gap-1">${taskBtns}</div></div>` : ''}
+          ${projBtns ? `<div class="space-y-1"><div class="text-[10px] font-bold uppercase" style="color:var(--muted);">Активные проекты</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-1">${projBtns}</div></div>` : ''}
+        </div>
+      ` : ''}
     </div>
   `);
 }
