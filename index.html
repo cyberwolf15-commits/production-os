@@ -471,7 +471,34 @@ function undoClearTimeblocks() {
   renderAll();
   showToast('Таймблокинг восстановлен');
 }
+let data = createEmptyData();
 
+const ui = {
+  tab: 'dashboard',
+  theme: localStorage.getItem('pos_theme') || 'dark',
+  editingTaskId: null,
+  newTaskDraft: '',
+  timerMode: '50',
+  timerTotal: 3000,
+  timerLeft: 3000,
+  timerRunning: false,
+  timerInterval: null,
+  timerProjectId: '',
+  timerHourLabel: '',
+  projView: 'list',
+  devView: 'list',
+  selectedProjectId: null,
+  calYear: new Date().getFullYear(),
+  calMonth: new Date().getMonth(),
+  calSelectedDate: todayIso(),
+  equipTab: 'gear',
+  estDraft: {
+    title: 'Смета — Новый проект',
+    prepaymentPct: 50,
+    items: JSON.parse(JSON.stringify(ESTIMATE_TEMPLATES['Рекламный ролик']))
+  },
+  coachSpeaking: false
+};
     function updateSyncUI() {
       const badge = document.getElementById('desktopSyncBadge');
       const dot = document.getElementById('mobileSyncDot');
