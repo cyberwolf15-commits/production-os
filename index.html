@@ -390,6 +390,7 @@
 
     function createEmptyData() {
       return {
+        currentDayDate: todayIso(),
         tasks: [],
         tomorrowTasks: [],
         timeblocks: {},
@@ -415,7 +416,7 @@
     function normalizeData(raw) {
       const base = createEmptyData();
       if (!raw || typeof raw !== 'object') return base;
-      return {
+      const merged = {
         ...base,
         ...raw,
         tasks: Array.isArray(raw.tasks) ? raw.tasks : [],
@@ -433,7 +434,26 @@
         inbox: Array.isArray(raw.inbox) ? raw.inbox : [],
         videoKeywords: Array.isArray(raw.videoKeywords) && raw.videoKeywords.length ? raw.videoKeywords : [...DEFAULT_VIDEO_KEYWORDS],
         devKeywords: Array.isArray(raw.devKeywords) && raw.devKeywords.length ? raw.devKeywords : [...DEFAULT_DEV_KEYWORDS]
-      };
+      }; const t = todayIso();
+if (merged.currentDayDate && merged.currentDayDate !== t) {
+  merged.currentDayDate = t;
+  merged.timeblocks = {};
+  merged.firstHourDone = false;
+  merged.todayEarned = '';
+  merged.todayWeed = false;
+  merged.todayComment = '';
+} else if (!merged.currentDayDate) {
+  merged.currentDayDate = t;
+}
+return merged;
+}
+
+function clearTodayTimeblocks() {
+  data.timeblocks = {};
+  saveData();
+  renderAll();
+  showToast('Таймблокинг на сегодня очищен');
+}
     }
 
     let data = createEmptyData();
