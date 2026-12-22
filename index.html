@@ -448,39 +448,29 @@ if (merged.currentDayDate && merged.currentDayDate !== t) {
 return merged;
 }
 
+let lastClearedTimeblocks = null;
+
 function clearTodayTimeblocks() {
+  const cur = data.timeblocks || {};
+  if (!Object.keys(cur).length) {
+    showToast('Таймблокинг уже пуст');
+    return;
+  }
+  lastClearedTimeblocks = JSON.parse(JSON.stringify(cur));
   data.timeblocks = {};
   saveData();
   renderAll();
-  showToast('Таймблокинг на сегодня очищен');
+  showToast('Таймблокинг очищен — можно нажать «Отменить»');
 }
-    let data = createEmptyData();
 
-    const ui = {
-      tab: 'dashboard',
-      theme: localStorage.getItem('pos_theme') || 'dark',
-      editingTaskId: null,
-      newTaskDraft: '',
-      timerMode: '50',
-      timerTotal: 3000,
-      timerLeft: 3000,
-      timerRunning: false,
-      timerInterval: null,
-      timerProjectId: '',
-      timerHourLabel: '',
-      devView: 'list',
-      selectedProjectId: null,
-      calYear: new Date().getFullYear(),
-      calMonth: new Date().getMonth(),
-      calSelectedDate: todayIso(),
-      equipTab: 'gear',
-      estDraft: {
-        title: 'Смета — Новый проект',
-        prepaymentPct: 50,
-        items: JSON.parse(JSON.stringify(ESTIMATE_TEMPLATES['Рекламный ролик']))
-      },
-      coachSpeaking: false
-    };
+function undoClearTimeblocks() {
+  if (!lastClearedTimeblocks) return;
+  data.timeblocks = JSON.parse(JSON.stringify(lastClearedTimeblocks));
+  lastClearedTimeblocks = null;
+  saveData();
+  renderAll();
+  showToast('Таймблокинг восстановлен');
+}
 
     function updateSyncUI() {
       const badge = document.getElementById('desktopSyncBadge');
@@ -1743,13 +1733,17 @@ function openSessionDetailByHour(hourStr) {
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div class="lg:col-span-7 space-y-5">
               <section class="card p-4 sm:p-5">
-                <div class="flex items-center justify-between mb-3">
-                  <h2 class="text-sm font-bold">Таймблокинг дня</h2>
-                  <button onclick="toggleTimeblockAlarm()" class="btn-secondary px-2.5 py-1 text-[11px] font-semibold" style="${tbAlarm.enabled ? 'border-color:var(--accent); color:var(--accent);' : 'color:var(--muted);'}">
-                  <button onclick="clearTodayTimeblocks()" class="btn-secondary px-2.5 py-1 text-[11px] font-semibold" style="color:var(--muted);">Очистить</button>
-                    ${tbAlarm.enabled ? '🔔 Будильник вкл' : '🔕 Будильник выкл'}
-                  </button>
-                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+  <h2 class="text-sm font-bold">Таймблокинг дня</h2>
+  <div class="flex items-center gap-1.5">
+    ${lastClearedTimeblocks ? `
+      <button onclick="undoClearTimeblocks()" class="btn-secondary px-2.5 py-1 text-[11px] font-semibold" style="border-color:var(--warning); color:var(--warning);">↩ Отменить</button>
+    ` : ''}
+    <button onclick="clearTodayTimeblocks()" class="btn-secondary px-2.5 py-1 text-[11px] font-semibold" style="color:var(--muted);" title="Очистить все часы">Очистить</button>
+    <button onclick="toggleTimeblockAlarm()" class="btn-secondary px-2.5 py-1 text-[11px] font-semibold" style="${tbAlarm.enabled ? 'border-color:var(--accent); color:var(--accent);' : 'color:var(--muted);'}">
+      ${tbAlarm.enabled ? '🔔 Будильник вкл' : '🔕 Будильник выкл'}
+    </button>
+  </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                   ${HOURS_LIST.map(h => {
                     const v = (data.timeblocks || {})[h] || '';
