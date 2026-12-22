@@ -1088,7 +1088,7 @@ const ui = {
   const projs = (data.projects || []).filter(p => !isProjectDone(p));
 
   const taskBtns = tasks.map(t => `
-    <button type="button" onclick="setTimeblock('${h}', ${JSON.stringify(t.title)}); closeModal();"
+    <button type="button" data-title="${esc(t.title)}" onclick="setTimeblock('${h}', this.dataset.title); closeModal();"
       class="panel px-2.5 py-1.5 text-left text-[11px] font-semibold hover:border-[var(--accent)] cursor-pointer truncate">
       ★ ${esc(t.title)}
     </button>
@@ -1097,7 +1097,7 @@ const ui = {
   const projBtns = projs.map(p => {
     const dev = isDevProject(p);
     return `
-      <button type="button" onclick="setTimeblock('${h}', ${JSON.stringify(p.name)}); closeModal();"
+      <button type="button" data-title="${esc(p.name)}" onclick="setTimeblock('${h}', this.dataset.title); closeModal();"
         class="panel px-2.5 py-1.5 text-left text-[11px] font-semibold hover:border-[var(--accent)] cursor-pointer truncate">
         ${dev ? '💻' : '🎬'} ${esc(p.name)}
       </button>
