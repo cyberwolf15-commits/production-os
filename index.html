@@ -1082,6 +1082,24 @@ const ui = {
       if (!val) delete data.timeblocks[h]; else data.timeblocks[h] = val;
       saveData(); renderAll();
     }
+    function openTimeblockModal(h) {
+  const cur = (data.timeblocks || {})[h] || '';
+  openModal(`
+    <div class="space-y-3 text-xs">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold">Таймблок ${esc(h)}</h3>
+        <button onclick="closeModal()" class="btn-icon">✕</button>
+      </div>
+      <form onsubmit="event.preventDefault(); setTimeblock('${h}', document.getElementById('tb-val').value.trim()); closeModal();" class="space-y-2.5">
+        <input id="tb-val" type="text" value="${esc(cur)}" placeholder="Например: Монтаж Reels, Код..." class="input-field w-full px-3 py-2 text-sm" autofocus />
+        <div class="flex gap-2">
+          <button type="button" onclick="setTimeblock('${h}', ''); closeModal();" class="btn-secondary flex-1 py-2" style="color:var(--danger);">Очистить</button>
+          <button type="submit" class="btn-primary flex-1 py-2">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  `);
+}
 
     function closeDay() {
       const t = todayIso();
