@@ -1746,6 +1746,7 @@ function openSessionDetailByHour(hourStr) {
                 <div class="flex items-center justify-between mb-3">
                   <h2 class="text-sm font-bold">Таймблокинг дня</h2>
                   <button onclick="toggleTimeblockAlarm()" class="btn-secondary px-2.5 py-1 text-[11px] font-semibold" style="${tbAlarm.enabled ? 'border-color:var(--accent); color:var(--accent);' : 'color:var(--muted);'}">
+                  <button onclick="clearTodayTimeblocks()" class="btn-secondary px-2.5 py-1 text-[11px] font-semibold" style="color:var(--muted);">Очистить</button>
                     ${tbAlarm.enabled ? '🔔 Будильник вкл' : '🔕 Будильник выкл'}
                   </button>
                 </div>
