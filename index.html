@@ -313,6 +313,7 @@
     const EQUIP_CATS = ['Камеры', 'Оптика', 'Свет', 'Стабилизация', 'Аксессуары'];
     const EQUIP_STATUSES = ['Готово', 'На съёмке', 'В аренде', 'Требует проверки', 'В ремонте', 'Неисправен'];
     const ARCHIVE_FOLDERS = ['01_BRIEF','02_PREPRODUCTION','03_FOOTAGE','04_AUDIO','05_PROJECT_FILES','06_PROXIES','07_EXPORTS','08_CLIENT_REVIEW','09_ARCHIVE'];
+    const ICON_POTION = `<svg width="15" height="15" viewBox="0 0 24 24" style="display:inline-block;vertical-align:-3px;" xmlns="http://www.w3.org/2000/svg"><rect x="9" y="1.5" width="6" height="3.5" rx="1" fill="#a9794f"/><path d="M9 5h6l1.6 3.4a7 7 0 1 1-9.2 0L9 5z" fill="#15503b" stroke="#0a2e21" stroke-width="1"/><path d="M6.6 13.2c.5 2.9 2.9 4.7 5.4 4.7s4.9-1.8 5.4-4.7" stroke="#6CE38F" stroke-width="1.1" fill="none" opacity="0.75"/></svg>`;
 
     const DEFAULT_VIDEO_KEYWORDS = ['premiere pro', 'after effects', 'davinci resolve', 'photoshop', 'illustrator', 'audition', 'media encoder', 'blender', 'comfyui'];
     const DEFAULT_DEV_KEYWORDS = ['visual studio code', 'vs code', 'unity', 'production os', 'github', 'gemini'];
@@ -1876,7 +1877,7 @@
                 <input type="text" value="${esc(data.todayEarned || '')}" oninput="data.todayEarned=this.value" onchange="saveData()" placeholder="Заработано за ${fmtShort(pendingCloseDate)} (֏)" class="input-field px-3 py-2 font-mono-num" />
                 <label class="panel px-3 py-2 flex items-center gap-2 cursor-pointer">
                   <input type="checkbox" class="chk-green" ${data.todayWeed ? 'checked' : ''} onchange="data.todayWeed=this.checked; saveData(); renderAll();" />
-                  <span class="font-semibold">Травка</span>
+                  <span class="font-semibold">${ICON_POTION}</span>
                 </label>
               </div>
               <textarea rows="2" oninput="data.todayComment=this.value" onchange="saveData()" placeholder="Короткий итог дня (${fmtShort(pendingCloseDate)})..." class="input-field w-full p-2.5 text-xs resize-none">${esc(data.todayComment || '')}</textarea>
@@ -1927,7 +1928,7 @@
                   <input type="text" value="${esc(data.todayEarned || '')}" oninput="data.todayEarned=this.value" onchange="saveData()" placeholder="Заработано сегодня (֏)" class="input-field px-3 py-2 font-mono-num" />
                   <label class="panel px-3 py-2 flex items-center gap-2 cursor-pointer">
                     <input type="checkbox" class="chk-green" ${data.todayWeed ? 'checked' : ''} onchange="data.todayWeed=this.checked; saveData(); renderAll();" />
-                    <span class="font-semibold">Травка</span>
+                    <span class="font-semibold">${ICON_POTION}</span>
                   </label>
                 </div>
                 <textarea rows="2" oninput="data.todayComment=this.value" onchange="saveData()" placeholder="Короткий итог дня..." class="input-field w-full p-2.5 text-xs resize-none">${esc(data.todayComment || '')}</textarea>
@@ -2253,7 +2254,7 @@
             <div class="card p-4"><div class="text-xs" style="color:var(--muted);">Эффективность (7д)</div><div class="font-mono-num text-2xl font-bold mt-1" style="color:${effStyle(avgEff).color};">${avgEff}%</div></div>
             <div class="card p-4"><div class="text-xs" style="color:var(--muted);">Заработано (7д)</div><div class="font-mono-num text-xl font-bold mt-1" style="color:var(--success);">${fmtNum(earned7)} ֏</div></div>
             <div class="card p-4"><div class="text-xs" style="color:var(--muted);">Часы в фокусе</div><div class="font-mono-num text-2xl font-bold mt-1" style="color:var(--accent);">${(totalMins/60).toFixed(1)} ч</div></div>
-            <div class="card p-4"><div class="text-xs" style="color:var(--muted);">Дней «Травка» (7д)</div><div class="font-mono-num text-2xl font-bold mt-1" style="color:var(--success);">${weed7}/7</div></div>
+            <div class="card p-4"><div class="text-xs" style="color:var(--muted);">Дней «${ICON_POTION}» (7д)</div><div class="font-mono-num text-2xl font-bold mt-1" style="color:var(--success);">${weed7}/7</div></div>
           </div>
 
           <div class="card p-5 space-y-3">
@@ -2361,7 +2362,7 @@
                       <span style="color:var(--muted);">֏</span>
                       <label class="flex items-center gap-1.5 cursor-pointer ml-2">
                         <input id="diary-weed-${d.date}" type="checkbox" class="chk-green" ${d.weed ? 'checked' : ''} />
-                        <span>✓ Травка</span>
+                        <span>✓ ${ICON_POTION}</span>
                       </label>
                     </div>
                     <textarea id="diary-comment-${d.date}" rows="2" placeholder="Комментарий..." class="input-field w-full px-2 py-1.5">${esc(d.comment || '')}</textarea>
@@ -2382,7 +2383,7 @@
                       <button onclick="startEditDiary('${d.date}')" class="btn-icon" title="Редактировать">✎</button>
                     </div>
                   </div>
-                  <div class="flex gap-2"><span class="panel px-2 py-0.5 font-mono-num">Заработано: ${fmtNum(d.earned)} ֏</span>${d.weed ? `<span class="px-2 py-0.5 rounded font-bold" style="background:var(--success-soft); color:var(--success);">✓ Травка</span>` : ''}</div>
+                  <div class="flex gap-2"><span class="panel px-2 py-0.5 font-mono-num">Заработано: ${fmtNum(d.earned)} ֏</span>${d.weed ? `<span class="px-2 py-0.5 rounded font-bold" style="background:var(--success-soft); color:var(--success);">✓ ${ICON_POTION}</span>` : ''}</div>
                   <p style="color:var(--muted);">${esc(d.comment)}</p>
                 </article>
               `;
