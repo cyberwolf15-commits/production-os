@@ -81,6 +81,7 @@
         finance: renderFinance,
         estimates: renderEstimates,
         models: renderModels,
+        shoots: renderShoots,
         archive: renderArchive,
         ai: renderAiWorkspace,
         equipment: renderEquipment,

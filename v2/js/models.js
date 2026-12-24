@@ -143,7 +143,9 @@
                   <div class="font-bold truncate">${esc(m.name)}</div>
                   <div class="font-mono-num font-bold" style="color:var(--accent);">${fmtNum(m.price)} ֏</div>
                   ${m.contact ? `<div class="truncate" style="color:var(--muted);">${esc(m.contact)}</div>` : ''}
+                  ${(() => { const bk = modelUpcomingBookings(m.id); return bk.length ? `<button onclick="openShoot('${bk[0].id}')" class="block w-full text-left truncate text-[11px] font-semibold cursor-pointer" style="color:var(--blue);">Съёмка ${fmtShort(bk[0].date)}${bk.length > 1 ? ' +' + (bk.length - 1) : ''}</button>` : ''; })()}
                   ${m.videoUrl ? `<button onclick="toggleModelVideo('${m.id}')" class="btn-secondary w-full py-1">${modelVideoShown.has(m.id) ? '🖼 Фото' : '▶ Видео'}</button>` : ''}
+                  <button onclick="openBookModelModal('${m.id}')" class="btn-primary w-full py-1 flex items-center justify-center gap-1">${icon('clapper', 14)}В съёмку</button>
                   <div class="flex gap-1 pt-1">
                     <button onclick="openModelModal('${m.id}')" class="btn-secondary flex-1 py-1">Изменить</button>
                     <button onclick="deleteModel('${m.id}')" class="btn-icon btn-icon-danger">✕</button>

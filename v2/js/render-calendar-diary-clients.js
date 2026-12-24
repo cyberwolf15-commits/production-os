@@ -39,6 +39,7 @@
       const cells = getMonthMatrix(ui.calYear, ui.calMonth);
       const t = todayIso();
       const allEvs = [...(data.events || [])];
+      (data.shoots || []).forEach(s => { if (s.date && s.status !== 'Отменена') allEvs.push({ id: 'sh-' + s.id, title: `Съёмка: ${s.title}`, type: 'Съёмка', date: s.date, time: s.callTime || '', shootId: s.id }); });
       data.projects.forEach(p => { if (p.deadline) allEvs.push({ id: 'dl-' + p.id, title: `Дедлайн: ${p.name}`, type: 'Дедлайн', date: p.deadline, time: '—' }); });
       const dayEvs = allEvs.filter(e => e.date === ui.calSelectedDate);
 
@@ -84,8 +85,8 @@
               <div class="text-xs font-bold mb-3">${fmtLong(ui.calSelectedDate)}</div>
               <div class="space-y-2">
                 ${dayEvs.length === 0 ? `<div class="panel p-4 text-center text-xs" style="color:var(--muted);">Нет событий</div>` : dayEvs.map(e => `
-                  <div class="panel p-2.5 text-xs">
-                    <div class="flex justify-between"><span class="font-mono-num font-bold" style="color:var(--accent);">${esc(e.time || '')}</span><span style="color:var(--muted);">${esc(e.type || '')}</span></div>
+                  <div class="panel p-2.5 text-xs ${e.shootId ? 'cursor-pointer' : ''}" ${e.shootId ? `onclick="openShoot('${e.shootId}')"` : ''}>
+                    <div class="flex justify-between"><span class="font-mono-num font-bold" style="color:var(--accent);">${esc(e.time || '')}</span><span style="color:var(--muted);">${esc(e.type || '')}${e.shootId ? ' →' : ''}</span></div>
                     <div class="font-semibold mt-0.5">${esc(e.title)}</div>
                   </div>
                 `).join('')}

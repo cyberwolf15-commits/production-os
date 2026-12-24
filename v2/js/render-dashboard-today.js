@@ -34,8 +34,9 @@
 
       const horizon = addDaysIso(t, 7);
       const upcoming = [
-        ...(data.events || []).filter(e => e.date && e.date >= t && e.date <= horizon).map(e => ({ date: e.date, time: e.time || '', title: e.title, icon: 'calendar', go: 'calendar' })),
-        ...unpaid.filter(d => d.dueDate && d.dueDate <= horizon).map(d => ({ date: d.dueDate, time: '', title: `Оплата: ${d.who} — ${fmtNum(d.amountAmd)} ֏`, icon: 'wallet', go: 'finance' }))
+        ...(data.events || []).filter(e => e.date && e.date >= t && e.date <= horizon).map(e => ({ date: e.date, time: e.time || '', title: e.title, icon: 'calendar', go: "setTab('calendar')" })),
+        ...(data.shoots || []).filter(s => s.date >= t && s.date <= horizon && s.status !== 'Отменена').map(s => ({ date: s.date, time: s.callTime || '', title: `Съёмка: ${s.title}`, icon: 'clapper', go: `openShoot('${s.id}')` })),
+        ...unpaid.filter(d => d.dueDate && d.dueDate <= horizon).map(d => ({ date: d.dueDate, time: '', title: `Оплата: ${d.who} — ${fmtNum(d.amountAmd)} ֏`, icon: 'wallet', go: "setTab('finance')" }))
       ].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 6);
 
       const kpi = (label, value, sub, color, go, ic) => `
@@ -127,7 +128,7 @@
                   <button onclick="openNewEventModal()" class="text-xs font-semibold cursor-pointer flex items-center gap-1" style="color:var(--accent);">${icon('plus', 14)}Событие</button>
                 </div>
                 ${upcoming.length === 0 ? `<div class="panel p-4 text-center text-xs" style="color:var(--muted);">Ни событий, ни оплат на неделю</div>` : `<div class="space-y-1.5">${upcoming.map(u => `
-                  <button onclick="setTab('${u.go}')" class="w-full flex items-center gap-3 px-2 py-2 rounded-[10px] text-left cursor-pointer hover:bg-[var(--panel)]">
+                  <button onclick="${u.go}" class="w-full flex items-center gap-3 px-2 py-2 rounded-[10px] text-left cursor-pointer hover:bg-[var(--panel)]">
                     <span class="w-11 shrink-0 text-center leading-tight">
                       <span class="block font-mono-num text-[15px] font-bold">${Number(u.date.slice(8, 10))}</span>
                       <span class="block text-[10px] uppercase font-semibold" style="color:var(--muted);">${MONTHS_GEN[Number(u.date.slice(5, 7)) - 1].slice(0, 3)}</span>

@@ -7,6 +7,7 @@
       { id: 'expense', name: 'Расход', icon: 'arrowDown', run: () => openTransactionModal('expense') },
       { id: 'video', name: 'Видеопроект', icon: 'film', run: () => openNewProjectModal(null, 'video') },
       { id: 'dev', name: 'Проект разработки', icon: 'code', run: () => openNewProjectModal(null, 'dev') },
+      { id: 'shoot', name: 'Съёмка', icon: 'clapper', run: () => openShootModal() },
       { id: 'client', name: 'Клиент', icon: 'users', run: () => openNewClientModal() },
       { id: 'event', name: 'Событие', icon: 'calendar', run: () => openNewEventModal() },
       { id: 'model', name: 'Модель', icon: 'camera', run: () => openModelModal() },
@@ -140,12 +141,16 @@
         const models = (data.models || []).filter(m => match(m.name, m.contact, m.note)).slice(0, 6).map(m => ({
           icon: 'camera', title: m.name, sub: `${fmtNum(m.price)} ֏`, run: () => { setTab('models'); openModelModal(m.id); }
         }));
+        const shoots = (data.shoots || []).filter(s => match(s.title, s.location, s.notes)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map(s => ({
+          icon: 'clapper', title: s.title, sub: `${fmtShort(s.date)}${s.location ? ' · ' + s.location : ''} · ${s.status || ''}`, run: () => openShoot(s.id)
+        }));
         const tasks = [...(data.tasks || []), ...(data.tomorrowTasks || [])].filter(t => match(t.title)).slice(0, 5).map(t => ({
           icon: 'task', title: t.title, sub: t.done ? 'Задача · выполнена' : 'Задача', run: () => setTab('today')
         }));
         const inbox = (data.inbox || []).filter(i => match(i.text)).slice(0, 5).map(i => ({ icon: 'inbox', title: i.text, sub: 'Инбокс', run: () => setTab('inbox') }));
         const diary = (data.diary || []).filter(d => match(d.comment, d.date)).slice(0, 4).map(d => ({ icon: 'book', title: fmtLong(d.date), sub: d.comment || 'Дневник', run: () => setTab('diary') }));
         if (projects.length) groups.push(['Проекты', projects]);
+        if (shoots.length) groups.push(['Съёмки', shoots]);
         if (clients.length) groups.push(['Клиенты', clients]);
         if (models.length) groups.push(['Модели', models]);
         if (tasks.length) groups.push(['Задачи', tasks]);

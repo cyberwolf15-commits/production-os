@@ -18,13 +18,15 @@
             </div>
             <div class="grid grid-cols-3 gap-2">
               <input id="tr-amt" type="number" step="any" required value="${editing ? editing.amount : ''}" placeholder="Сумма" class="input-field px-3 py-2 font-mono-num" />
-              <select id="tr-cur" class="input-field px-2 py-2" onchange="document.getElementById('tr-rate').value=({AMD:1,USD:390,EUR:420})[this.value]">
+              <select id="tr-cur" class="input-field px-2 py-2" onchange="applyFxToForm('tr-cur','tr-rate')">
                 <option value="AMD" ${(!editing||editing.currency==='AMD')?'selected':''}>AMD</option>
                 <option value="USD" ${editing && editing.currency==='USD'?'selected':''}>USD</option>
                 <option value="EUR" ${editing && editing.currency==='EUR'?'selected':''}>EUR</option>
+                <option value="RUB" ${editing && editing.currency==='RUB'?'selected':''}>RUB</option>
               </select>
               <input id="tr-rate" type="number" step="any" value="${editing ? editing.rate : 1}" placeholder="Курс" class="input-field px-2.5 py-2 font-mono-num" />
             </div>
+            <div class="text-[11px] -mt-1 flex items-center gap-1.5" style="color:var(--muted);">Курс к драму: <span data-fx-label>${fxLabel()}</span>${fx.rates ? '' : ' · <button type="button" onclick="refreshFx(true)" class="underline cursor-pointer">обновить</button>'}</div>
             <select id="tr-project" class="input-field w-full px-3 py-2">
               <option value="">Без проекта</option>
               ${data.projects.map(p => `<option value="${p.id}" ${editing && editing.projectId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}
@@ -114,13 +116,15 @@
             <input id="db-who" type="text" required value="${d ? esc(d.who) : ''}" placeholder="Клиент / контрагент" class="input-field w-full px-3 py-2" />
             <div class="grid grid-cols-3 gap-2">
               <input id="db-amt" type="number" step="any" required value="${d ? d.amount : ''}" placeholder="Сумма" class="input-field px-3 py-2 font-mono-num" />
-              <select id="db-cur" class="input-field px-2 py-2" onchange="document.getElementById('db-rate').value=({AMD:1,USD:390,EUR:420})[this.value]">
+              <select id="db-cur" class="input-field px-2 py-2" onchange="applyFxToForm('db-cur','db-rate')">
                 <option value="AMD" ${(!d||d.currency==='AMD')?'selected':''}>AMD</option>
                 <option value="USD" ${d && d.currency==='USD'?'selected':''}>USD</option>
                 <option value="EUR" ${d && d.currency==='EUR'?'selected':''}>EUR</option>
+                <option value="RUB" ${d && d.currency==='RUB'?'selected':''}>RUB</option>
               </select>
               <input id="db-rate" type="number" step="any" value="${d ? d.rate : 1}" placeholder="Курс" class="input-field px-2.5 py-2 font-mono-num" />
             </div>
+            <div class="text-[11px] -mt-1 flex items-center gap-1.5" style="color:var(--muted);">Курс к драму: <span data-fx-label>${fxLabel()}</span>${fx.rates ? '' : ' · <button type="button" onclick="refreshFx(true)" class="underline cursor-pointer">обновить</button>'}</div>
             <input id="db-due" type="date" value="${d ? (d.dueDate||'') : ''}" placeholder="Срок оплаты" class="input-field w-full px-3 py-2 font-mono-num" />
             <input id="db-note" type="text" value="${d ? esc(d.note||'') : ''}" placeholder="Комментарий" class="input-field w-full px-3 py-2" />
             <div class="flex gap-2">

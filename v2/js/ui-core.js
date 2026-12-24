@@ -27,6 +27,7 @@
     function setTab(id) {
       ui.tab = id;
       ui.selectedProjectId = null;
+      ui.shootId = null;
       closeModal();
       renderAll();
       window.scrollTo(0, 0);

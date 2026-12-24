@@ -7,9 +7,9 @@
             <button type="submit" class="btn-primary px-4 py-2 text-xs">Добавить</button>
           </form>
           <div class="space-y-2">
-            ${data.inbox.map(i => `
+            ${[...data.inbox].sort((a, b) => (b.createdAt ? 1 : 0) - (a.createdAt ? 1 : 0) || String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).map(i => `
               <div class="card p-3 flex items-center justify-between gap-2 text-xs sm:text-sm">
-                <span>${esc(i.text)}</span>
+                <span>${esc(i.text)}${i.source === 'telegram' ? ' <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-[5px] align-middle" style="background:var(--blue-soft); color:var(--blue);">Telegram</span>' : ''}</span>
                 <div class="flex gap-1.5 shrink-0">
                   <button onclick="if(data.tasks.length>=3){showToast('В Сегодня уже 3 задачи');return;} data.tasks.push({id:uid('t'),title:data.inbox.find(x=>x.id==='${i.id}').text,done:false}); data.inbox=data.inbox.filter(x=>x.id!=='${i.id}'); saveData(); renderAll(); showToast('Перенесено в Сегодня');" class="btn-secondary px-2.5 py-1 text-xs">В Сегодня</button>
                   <button onclick="data.inbox=data.inbox.filter(x=>x.id!=='${i.id}'); saveData(); renderAll();" class="btn-icon btn-icon-danger text-xs">✕</button>
