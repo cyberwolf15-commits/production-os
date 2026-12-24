@@ -82,6 +82,7 @@
         estimates: renderEstimates,
         models: renderModels,
         shoots: renderShoots,
+        calls: renderCalls,
         archive: renderArchive,
         ai: renderAiWorkspace,
         equipment: renderEquipment,

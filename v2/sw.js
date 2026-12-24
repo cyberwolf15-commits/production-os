@@ -1,9 +1,9 @@
 // Production OS v2 — офлайн-кэш оболочки приложения.
 // Стратегия «сначала сеть»: всегда свежая версия, кэш — только когда нет интернета.
-const CACHE = 'pos-v2-shell-2';
+const CACHE = 'pos-v2-shell-3';
 const SHELL = [
   './', './index.html', './css/app.css', './manifest.webmanifest', './icons/icon-192.png',
-  './js/bootstrap.js', './js/constants.js', './js/icons.js', './js/integrations.js', './js/shoots.js', './js/state.js', './js/sync.js', './js/ui-core.js',
+  './js/bootstrap.js', './js/constants.js', './js/icons.js', './js/integrations.js', './js/shoots.js', './js/calls.js', './js/state.js', './js/sync.js', './js/ui-core.js',
   './js/tasks-timer.js', './js/projects-clients.js', './js/finance.js', './js/models.js', './js/misc-actions.js',
   './js/render-dashboard-today.js', './js/render-projects.js', './js/render-calendar-diary-clients.js',
   './js/render-estimates-archive.js', './js/render-equipment-ai.js', './js/render-inbox-settings.js',

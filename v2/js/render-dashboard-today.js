@@ -301,12 +301,42 @@
                       }).filter(Boolean);
                     };
 
+                    // v2: один час — одна строка; помечаем блоки, которые не остановили вовремя
+                    const capFor = (label) => /^5 мин/.test(label) ? 300 : /50 мин/.test(label) ? 3000 : 3600;
+                    const mergeSessions = (list) => {
+                      const out = [];
+                      const byKey = {};
+                      list.forEach((s) => {
+                        const key = /^Час /.test(s.label) ? s.label : `${s.label}|${s.id}`;
+                        if (byKey[key]) {
+                          const m = byKey[key];
+                          m.workSec += s.workSec; m.distractSec += s.distractSec;
+                          const apps = Object.fromEntries(m.apps);
+                          s.apps.forEach(([n, sec]) => { apps[n] = (apps[n] || 0) + sec; });
+                          m.apps = Object.entries(apps).sort((a, b) => b[1] - a[1]);
+                          if (s.timeStr && (!m.timeStr || s.timeStr < m.timeStr)) m.timeStr = s.timeStr;
+                          m.parts++;
+                        } else {
+                          byKey[key] = { ...s, apps: [...s.apps], parts: 1 };
+                          out.push(byKey[key]);
+                        }
+                      });
+                      out.forEach((m) => {
+                        const total = m.workSec + m.distractSec;
+                        m.total = total;
+                        m.overflow = total > capFor(m.label) * 1.15;
+                        m.lowData = total < 300;
+                        m.focusPct = Math.round((m.workSec / Math.max(1, total)) * 100);
+                      });
+                      return out;
+                    };
+
                     const workSec = Number(pcTracker.workSec) || 0;
                     const distractSec = Number(pcTracker.distractSec) || 0;
                     const totalSec = Math.max(1, workSec + distractSec);
                     const workPct = Math.round((workSec / totalSec) * 100);
                     const appEntries = parseAppsMap(pcTracker.apps).slice(0, 6);
-                    const sessions = parseSessions(pcTracker.sessions);
+                    const sessions = mergeSessions(parseSessions(pcTracker.sessions));
                     const isTracking = !!pcTracker.trackingActive;
 
                     return `
@@ -352,11 +382,16 @@
                           ${sessions.slice(0, 5).map((s, idx) => {
                             const topApps = s.apps.slice(0, 3).map(([n, sec]) => `${esc(n)} ${fmtDur(sec)}`).join(' · ');
                             return `
-                              <div onclick="openSessionDetailModal(${idx})" class="panel p-2 space-y-1 text-[11px] cursor-pointer hover:border-[var(--accent)]">
+                              <div onclick="${s.timeStr ? `openSessionDetailByHour('${s.timeStr.slice(0, 2)}:00')` : `openSessionDetailModal(${idx})`}" class="panel p-2 space-y-1 text-[11px] cursor-pointer hover:border-[var(--accent)]">
                                 <div class="flex items-center justify-between">
-                                  <span class="font-semibold">${esc(s.label)} ${s.timeStr ? `<span class="font-mono-num opacity-70">${s.timeStr}</span>` : ''}</span>
-                                  <span class="font-mono-num font-bold" style="color:${effStyle(s.focusPct).color};">${s.focusPct}%</span>
+                                  <span class="font-semibold">${esc(s.label)} ${s.timeStr ? `<span class="font-mono-num opacity-70">${s.timeStr}</span>` : ''}${s.parts > 1 ? ` <span class="opacity-60">· ${s.parts} захода</span>` : ''}</span>
+                                  ${s.overflow
+                                    ? `<span class="font-bold text-[10px] px-1.5 py-0.5 rounded-[5px]" style="color:var(--warning); background:var(--warning-soft);">⚠ не остановлен</span>`
+                                    : s.lowData
+                                      ? `<span class="text-[10px]" style="color:var(--muted);">мало данных</span>`
+                                      : `<span class="font-mono-num font-bold" style="color:${effStyle(s.focusPct).color};">${s.focusPct}%</span>`}
                                 </div>
+                                ${s.overflow ? `<div class="text-[10px]" style="color:var(--warning);">Трекер считал ${fmtDur(s.total)} вместо часа — блок не был остановлен (компьютер работал без тебя). Теперь такие блоки останавливаются сами.</div>` : ''}
                                 <div class="flex justify-between opacity-80">
                                   <span>Работа: ${fmtDur(s.workSec)}</span>
                                   <span>Отвлечения: ${fmtDur(s.distractSec)}</span>

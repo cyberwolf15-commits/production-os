@@ -77,6 +77,7 @@
       cloud.trackerUnsub = fbDb.collection('production_os').doc('pc_tracker').onSnapshot((snap) => {
         if (snap.exists) {
           pcTracker = snap.data();
+          if (typeof trackerWatchdog === 'function') setTimeout(trackerWatchdog, 0);
           if (ui.tab === 'today') renderAll();
         }
       }, () => {});

@@ -59,13 +59,15 @@
       return `${pad2(h)}:00–${pad2((h + 1) % 24)}:00`;
     }
 
-    async function setTrackerTrackingState(active, label = 'Блок', mode = '50', focusKind = 'auto') {
+    async function setTrackerTrackingState(active, label = 'Блок', mode = '50', focusKind = 'auto', durationSec = 0) {
       if (!cloud.user) return;
       try {
         const docRef = fbDb.collection('production_os').doc('pc_tracker');
         if (active) {
           const sessionId = `${todayIso()}_${Date.now()}_${mode}m`;
           await docRef.set({
+            // v2: время окончания блока — по нему бот и приложение сами останавливают трекер
+            sessionEndsAt: Date.now() + (Number(durationSec) || 3600) * 1000,
             date: todayIso(),
             trackingActive: true,
             sessionId,
@@ -79,7 +81,8 @@
         } else {
           await docRef.set({
             trackingActive: false,
-            activeSession: null
+            activeSession: null,
+            sessionEndsAt: null
           }, { merge: true });
         }
       } catch (e) {}
@@ -119,6 +122,59 @@
       renderAll();
     }
 
+    // v2: таймер считает по времени окончания, а не по тикам — не сбивается, когда вкладка спит,
+    // и восстанавливается после перезагрузки страницы
+    const TIMER_KEY = 'pos_timer_v2';
+    function persistTimer() {
+      try {
+        if (ui.timerRunning && ui.timerEndsAt) localStorage.setItem(TIMER_KEY, JSON.stringify({ mode: ui.timerMode, total: ui.timerTotal, endsAt: ui.timerEndsAt, hourLabel: ui.timerHourLabel || '', projectId: ui.timerProjectId || '' }));
+        else localStorage.removeItem(TIMER_KEY);
+      } catch (e) {}
+    }
+    function timerTick() {
+      if (!ui.timerRunning || !ui.timerEndsAt) return;
+      ui.timerLeft = Math.max(0, Math.round((ui.timerEndsAt - Date.now()) / 1000));
+      const el = document.getElementById('timerDisplay');
+      if (el) el.textContent = formatTimer(ui.timerLeft);
+      if (ui.timerLeft <= 0) completeTimer();
+    }
+    function completeTimer() {
+      clearInterval(ui.timerInterval); ui.timerRunning = false; ui.timerEndsAt = 0; persistTimer();
+      setTrackerTrackingState(false);
+      const mins = Math.max(1, Math.round(ui.timerTotal / 60));
+      const proj = data.projects.find(p => p.id === ui.timerProjectId);
+      if (proj) proj.trackedMinutes = (Number(proj.trackedMinutes) || 0) + mins;
+      data.workSessions.unshift({ id: uid('ws'), date: todayIso(), minutes: mins, projectName: proj ? proj.name : 'Без проекта' });
+      ui.timerLeft = ui.timerTotal; saveData(); renderAll(); showToast(`Сессия ${mins} мин сохранена`);
+    }
+    function resumeTimerIfNeeded() {
+      let st = null;
+      try { st = JSON.parse(localStorage.getItem(TIMER_KEY) || 'null'); } catch (e) {}
+      if (!st || !st.endsAt || ui.timerRunning) return;
+      Object.assign(ui, { timerMode: st.mode, timerTotal: st.total, timerHourLabel: st.hourLabel, timerProjectId: st.projectId, timerEndsAt: st.endsAt });
+      if (st.endsAt <= Date.now()) {
+        // блок закончился, пока приложение было закрыто — засчитываем и останавливаем трекер
+        ui.timerRunning = true; completeTimer();
+        return;
+      }
+      ui.timerRunning = true;
+      ui.timerLeft = Math.round((st.endsAt - Date.now()) / 1000);
+      clearInterval(ui.timerInterval);
+      ui.timerInterval = setInterval(timerTick, 1000);
+      renderAll();
+    }
+    setTimeout(resumeTimerIfNeeded, 2500);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) timerTick(); });
+
+    // Сторож: если блок давно должен был закончиться, а трекер всё ещё считает — останавливаем
+    function trackerWatchdog() {
+      if (!pcTracker || !pcTracker.trackingActive || ui.timerRunning) return;
+      const ends = Number(pcTracker.sessionEndsAt) || 0;
+      const started = Number(pcTracker.sessionStartedAt) || 0;
+      const overdue = ends ? Date.now() > ends + 60 * 1000 : (started && Date.now() - started > 2 * 3600 * 1000);
+      if (overdue) setTrackerTrackingState(false);
+    }
+
     function detectFocusKind() {
       if (ui.timerProjectId) {
         const proj = (data.projects || []).find(p => p.id === ui.timerProjectId);
@@ -133,11 +189,11 @@
     }
 
     function startMicroSprint() {
-      clearInterval(ui.timerInterval); ui.timerMode = '5'; ui.timerTotal = 300; ui.timerLeft = 300; ui.timerRunning = false; ui.timerHourLabel = '';
+      clearInterval(ui.timerInterval); ui.timerEndsAt = 0; ui.timerMode = '5'; ui.timerTotal = 300; ui.timerLeft = 300; ui.timerRunning = false; ui.timerHourLabel = '';
       toggleTimer(); showToast('⚡ Микро-старт 5 минут запущен');
     }
     function setStandard50() {
-      clearInterval(ui.timerInterval); ui.timerMode = '50'; ui.timerTotal = 3000; ui.timerLeft = 3000; ui.timerRunning = false; ui.timerHourLabel = '';
+      clearInterval(ui.timerInterval); ui.timerEndsAt = 0; persistTimer(); ui.timerMode = '50'; ui.timerTotal = 3000; ui.timerLeft = 3000; ui.timerRunning = false; ui.timerHourLabel = '';
       setTrackerTrackingState(false);
       renderAll();
     }
@@ -155,7 +211,7 @@
     }
     function toggleTimer() {
       if (ui.timerRunning) {
-        clearInterval(ui.timerInterval); ui.timerRunning = false;
+        clearInterval(ui.timerInterval); ui.timerRunning = false; ui.timerEndsAt = 0; persistTimer();
         setTrackerTrackingState(false);
       } else {
         if (ui.timerMode === '50' && ui.timerLeft === ui.timerTotal) {
@@ -172,27 +228,15 @@
         const label = ui.timerMode === '5'
           ? '5 мин старт'
           : (ui.timerMode === 'hour' ? `Час ${ui.timerHourLabel || getCurrentHourSlotLabel()}` : 'Фокус 50 мин');
-        setTrackerTrackingState(true, label, ui.timerMode, focusKind);
-        ui.timerInterval = setInterval(() => {
-          if (ui.timerLeft > 0) {
-            ui.timerLeft--;
-            const el = document.getElementById('timerDisplay');
-            if (el) el.textContent = formatTimer(ui.timerLeft);
-          } else {
-            clearInterval(ui.timerInterval); ui.timerRunning = false;
-            setTrackerTrackingState(false);
-            const mins = Math.max(1, Math.round(ui.timerTotal / 60));
-            const proj = data.projects.find(p => p.id === ui.timerProjectId);
-            if (proj) proj.trackedMinutes = (Number(proj.trackedMinutes) || 0) + mins;
-            data.workSessions.unshift({ id: uid('ws'), date: todayIso(), minutes: mins, projectName: proj ? proj.name : 'Без проекта' });
-            ui.timerLeft = ui.timerTotal; saveData(); renderAll(); showToast(`Сессия ${mins} мин сохранена`);
-          }
-        }, 1000);
+        ui.timerEndsAt = Date.now() + ui.timerLeft * 1000;
+        persistTimer();
+        setTrackerTrackingState(true, label, ui.timerMode, focusKind, ui.timerLeft);
+        ui.timerInterval = setInterval(timerTick, 1000);
       }
       renderAll();
     }
     function resetTimer() {
-      clearInterval(ui.timerInterval); ui.timerRunning = false;
+      clearInterval(ui.timerInterval); ui.timerRunning = false; ui.timerEndsAt = 0; persistTimer();
       ui.timerLeft = ui.timerMode === 'hour' ? getRemainingHourSeconds() : ui.timerTotal;
       setTrackerTrackingState(false);
       renderAll();
@@ -204,7 +248,7 @@
         return;
       }
       clearInterval(ui.timerInterval);
-      ui.timerRunning = false;
+      ui.timerRunning = false; ui.timerEndsAt = 0; persistTimer();
       setTrackerTrackingState(false);
 
       const mins = Math.max(1, Math.round(elapsed / 60));

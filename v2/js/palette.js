@@ -144,6 +144,9 @@
         const shoots = (data.shoots || []).filter(s => match(s.title, s.location, s.notes)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map(s => ({
           icon: 'clapper', title: s.title, sub: `${fmtShort(s.date)}${s.location ? ' · ' + s.location : ''} · ${s.status || ''}`, run: () => openShoot(s.id)
         }));
+        const calls = (data.calls || []).filter(c => match(c.title, c.who, c.summary, ...(c.agreements || []), ...(c.tasks || []), ...(c.money || []))).slice(0, 5).map(c => ({
+          icon: 'phone', title: c.title || 'Звонок', sub: `${c.date ? fmtShort(c.date) : ''}${c.who ? ' · ' + c.who : ''}`, run: () => openCall(c.id)
+        }));
         const tasks = [...(data.tasks || []), ...(data.tomorrowTasks || [])].filter(t => match(t.title)).slice(0, 5).map(t => ({
           icon: 'task', title: t.title, sub: t.done ? 'Задача · выполнена' : 'Задача', run: () => setTab('today')
         }));
@@ -151,6 +154,7 @@
         const diary = (data.diary || []).filter(d => match(d.comment, d.date)).slice(0, 4).map(d => ({ icon: 'book', title: fmtLong(d.date), sub: d.comment || 'Дневник', run: () => setTab('diary') }));
         if (projects.length) groups.push(['Проекты', projects]);
         if (shoots.length) groups.push(['Съёмки', shoots]);
+        if (calls.length) groups.push(['Звонки', calls]);
         if (clients.length) groups.push(['Клиенты', clients]);
         if (models.length) groups.push(['Модели', models]);
         if (tasks.length) groups.push(['Задачи', tasks]);
