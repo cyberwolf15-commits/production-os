@@ -32,6 +32,7 @@
         ['clients', '👥 Client CRM'],
         ['finance', '💰 Финансы'],
         ['estimates', '📄 Сметы'],
+        ['models', '📸 Модели'],
         ['archive', '💾 Медиа-архив'],
         ['ai', '✨ AI Workspace'],
         ['equipment', '🎥 Техника и Студия'],

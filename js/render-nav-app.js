@@ -26,7 +26,7 @@
 
       const groups = [
         { title: 'Основное', items: [['dashboard','Главная'],['today','Сегодня'],['projects','🎬 Проекты (Монтаж)'],['dev','💻 Разработка'],['analytics','Аналитика & KPI']] },
-        { title: 'Модули', items: [['calendar','Календарь'],['diary','Дневник'],['clients','Client CRM'],['finance','Финансы'],['estimates','Сметы'],['archive','Медиа-архив'],['ai','AI Workspace'],['equipment','Техника и Студия'],['inbox',`Инбокс (${(data.inbox||[]).length})`]] }
+        { title: 'Модули', items: [['calendar','Календарь'],['diary','Дневник'],['clients','Client CRM'],['finance','Финансы'],['estimates','Сметы'],['models','Модели'],['archive','Медиа-архив'],['ai','AI Workspace'],['equipment','Техника и Студия'],['inbox',`Инбокс (${(data.inbox||[]).length})`]] }
       ];
 
       const dNav = document.getElementById('desktopNav');
@@ -74,6 +74,7 @@
         clients: renderClients,
         finance: renderFinance,
         estimates: renderEstimates,
+        models: renderModels,
         archive: renderArchive,
         ai: renderAiWorkspace,
         equipment: renderEquipment,
