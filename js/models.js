@@ -1,3 +1,47 @@
+    // Каталог, перенесённый с reelmodels.netlify.app (фото лежат в images/models/, видео — на старом сайте)
+    const REEL_MODELS_SEED = [
+      { id: 'reel-m1', name: 'Մերի', price: 40000, photoUrl: 'images/models/m1.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m1.mp4', contact: '', note: '' },
+      { id: 'reel-m2', name: 'Յանա', price: 30000, photoUrl: 'images/models/m2.jpg', videoUrl: '', contact: '', note: '' },
+      { id: 'reel-m3', name: 'Մարիամ', price: 50000, photoUrl: 'images/models/m3.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m3.mp4', contact: '', note: '' },
+      { id: 'reel-m4', name: 'Մանի', price: 15000, photoUrl: 'images/models/m4.jpg', videoUrl: '', contact: '', note: '' },
+      { id: 'reel-m5', name: 'Ջուլիա', price: 30000, photoUrl: 'images/models/m5.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m5.mp4', contact: '', note: '' },
+      { id: 'reel-m6', name: 'Մարինա', price: 40000, photoUrl: 'images/models/m6.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m6.mp4', contact: '', note: '' },
+      { id: 'reel-m7', name: 'Վալի', price: 30000, photoUrl: 'images/models/m7.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m7.mp4', contact: '', note: '' },
+      { id: 'reel-m8', name: 'Անի', price: 25000, photoUrl: 'images/models/m8.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m8.mp4', contact: '', note: '' },
+      { id: 'reel-m9', name: 'Սիրվարդ', price: 30000, photoUrl: 'images/models/m9.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m9.mp4', contact: '', note: '' },
+      { id: 'reel-m10', name: 'Շուշաննա', price: 20000, photoUrl: 'images/models/m10.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m10.mp4', contact: '', note: '' },
+      { id: 'reel-m11', name: 'Գոհար', price: 15000, photoUrl: 'images/models/m11.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m11.mp4', contact: '', note: '' },
+      { id: 'reel-m12', name: 'Սեդա', price: 10000, photoUrl: 'images/models/m12.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m12.mp4', contact: '', note: '' },
+      { id: 'reel-m13', name: 'Սեդա', price: 13000, photoUrl: 'images/models/m13.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m13.mp4', contact: '', note: '' },
+      { id: 'reel-m14', name: 'Քնարիկ', price: 10000, photoUrl: 'images/models/m14.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m14.mp4', contact: '', note: '' },
+      { id: 'reel-m15', name: 'Դիանա', price: 15000, photoUrl: 'images/models/m15.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m15.mp4', contact: '', note: '' },
+      { id: 'reel-m16', name: 'Արմինե', price: 30000, photoUrl: 'images/models/m16.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m16.mp4', contact: '', note: '' },
+      { id: 'reel-m17', name: 'Սեդա', price: 20000, photoUrl: 'images/models/m17.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m17.mp4', contact: '', note: '' },
+      { id: 'reel-m18', name: 'Արև', price: 20000, photoUrl: 'images/models/m18.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m18.mp4', contact: '', note: '' },
+      { id: 'reel-m19', name: 'Կարինա', price: 40000, photoUrl: 'images/models/m19.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m19.mp4', contact: '', note: '' },
+      { id: 'reel-m20', name: 'Լիլի', price: 30000, photoUrl: 'images/models/m20.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m20.mp4', contact: '', note: '' },
+      { id: 'reel-m21', name: 'Մարտա', price: 35000, photoUrl: 'images/models/m21.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m21.mp4', contact: '', note: '' },
+      { id: 'reel-m22', name: 'Սեդա', price: 15000, photoUrl: 'images/models/m22.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m22.mp4', contact: '', note: '' },
+      { id: 'reel-m23', name: 'Սոնա', price: 30000, photoUrl: 'images/models/m23.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m23.mp4', contact: '', note: '' },
+      { id: 'reel-m24', name: 'Նարե', price: 35000, photoUrl: 'images/models/m24.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m24.mp4', contact: '', note: '' },
+      { id: 'reel-m25', name: 'Էմմա', price: 30000, photoUrl: 'images/models/m25.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m25.mp4', contact: '', note: '' },
+      { id: 'reel-m26', name: 'Արիանա', price: 50000, photoUrl: 'images/models/m26.jpg', videoUrl: 'https://reelmodels.netlify.app/videos/m26.mp4', contact: '', note: '' },
+    ];
+
+    function importReelModels() {
+      const have = new Set(data.models.map(m => m.id));
+      const add = REEL_MODELS_SEED.filter(m => !have.has(m.id)).map(m => ({ ...m }));
+      if (!add.length) { showToast('Каталог уже импортирован'); return; }
+      data.models = [...data.models, ...add];
+      saveData(); renderAll(); showToast(`Добавлено моделей: ${add.length}`);
+    }
+
+    const modelVideoShown = new Set();
+    function toggleModelVideo(id) {
+      if (modelVideoShown.has(id)) modelVideoShown.delete(id); else modelVideoShown.add(id);
+      renderAll();
+    }
+
     function openModelModal(editId = null) {
       const m = editId ? data.models.find(x => x.id === editId) : null;
       ui.editingModelId = m ? m.id : null;
@@ -61,12 +105,17 @@
     }
 
     function renderModels() {
-      const list = getFilteredModels();
+      const list = getFilteredModels().slice().sort((a, b) => (b.price || 0) - (a.price || 0));
+      const haveIds = new Set(data.models.map(m => m.id));
+      const missingSeed = REEL_MODELS_SEED.filter(m => !haveIds.has(m.id)).length;
       return `
         <div class="space-y-5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h1 class="text-2xl font-extrabold">Модели</h1>
-            <button onclick="openModelModal()" class="btn-primary px-3.5 py-1.5 text-xs">+ Модель</button>
+            <div class="flex gap-2">
+              ${missingSeed ? `<button onclick="importReelModels()" class="btn-secondary px-3.5 py-1.5 text-xs">⬇ Импорт каталога (${missingSeed})</button>` : ''}
+              <button onclick="openModelModal()" class="btn-primary px-3.5 py-1.5 text-xs">+ Модель</button>
+            </div>
           </div>
 
           <div class="card p-4 space-y-2 text-xs">
@@ -80,10 +129,12 @@
           </div>
 
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            ${list.length === 0 ? `<div class="card p-6 text-xs text-center col-span-full" style="color:var(--muted);">Моделей пока нет. Нажми «+ Модель», чтобы добавить первую.</div>` : list.map(m => `
+            ${list.length === 0 ? `<div class="card p-6 text-xs text-center col-span-full" style="color:var(--muted);">Моделей пока нет. Нажми «⬇ Импорт каталога» или «+ Модель».</div>` : list.map(m => `
               <div class="card overflow-hidden text-xs">
                 <div class="w-full aspect-[3/4] flex items-center justify-center" style="background:var(--panel);">
-                  ${m.photoUrl
+                  ${m.videoUrl && modelVideoShown.has(m.id)
+                    ? `<video src="${esc(m.videoUrl)}" controls playsinline preload="metadata" class="w-full h-full object-cover"></video>`
+                    : m.photoUrl
                     ? `<img src="${esc(m.photoUrl)}" alt="${esc(m.name)}" class="w-full h-full object-cover" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
                        <div class="w-full h-full items-center justify-center text-2xl" style="display:none; color:var(--muted);">🖼</div>`
                     : `<div class="w-full h-full flex items-center justify-center text-2xl" style="color:var(--muted);">🖼</div>`}
@@ -92,6 +143,7 @@
                   <div class="font-bold truncate">${esc(m.name)}</div>
                   <div class="font-mono-num font-bold" style="color:var(--accent);">${fmtNum(m.price)} ֏</div>
                   ${m.contact ? `<div class="truncate" style="color:var(--muted);">${esc(m.contact)}</div>` : ''}
+                  ${m.videoUrl ? `<button onclick="toggleModelVideo('${m.id}')" class="btn-secondary w-full py-1">${modelVideoShown.has(m.id) ? '🖼 Фото' : '▶ Видео'}</button>` : ''}
                   <div class="flex gap-1 pt-1">
                     <button onclick="openModelModal('${m.id}')" class="btn-secondary flex-1 py-1">Изменить</button>
                     <button onclick="deleteModel('${m.id}')" class="btn-icon btn-icon-danger">✕</button>
