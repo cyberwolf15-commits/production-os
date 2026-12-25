@@ -1,5 +1,6 @@
-    function openTransactionModal(defaultKind = 'income', editId = null) {
+    function openTransactionModal(defaultKind = 'income', editId = null, preset = {}) {
       const editing = editId ? data.transactions.find(x => x.id === editId) : null;
+      const presetProject = editing ? (editing.projectId || '') : (preset.projectId || '');
       ui.editingTransactionId = editing ? editing.id : null;
       const kind = editing ? editing.kind : defaultKind;
       const cats = kind === 'income' ? INCOME_CATS : EXPENSE_CATS;
@@ -27,10 +28,11 @@
               <input id="tr-rate" type="number" step="any" value="${editing ? editing.rate : 1}" placeholder="Курс" class="input-field px-2.5 py-2 font-mono-num" />
             </div>
             <div class="text-[11px] -mt-1 flex items-center gap-1.5" style="color:var(--muted);">Курс к драму: <span data-fx-label>${fxLabel()}</span>${fx.rates ? '' : ' · <button type="button" onclick="refreshFx(true)" class="underline cursor-pointer">обновить</button>'}</div>
-            <select id="tr-project" class="input-field w-full px-3 py-2">
+            <select id="tr-project" class="input-field w-full px-3 py-2" onchange="trRenderPhaseSelect(this.value, '')">
               <option value="">Без проекта</option>
-              ${data.projects.map(p => `<option value="${p.id}" ${editing && editing.projectId===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}
+              ${data.projects.map(p => `<option value="${p.id}" ${presetProject===p.id?'selected':''}>${esc(p.name)}</option>`).join('')}
             </select>
+            <div id="tr-phase-wrap">${trPhaseSelectHtml(presetProject, editing ? (editing.phaseId || '') : (preset.phaseId || ''))}</div>
             <input id="tr-date" type="date" value="${editing ? editing.date : todayIso()}" class="input-field w-full px-3 py-2 font-mono-num" />
             <input id="tr-note" type="text" value="${editing ? esc(editing.note || '') : ''}" placeholder="Комментарий" class="input-field w-full px-3 py-2" />
             <div class="flex gap-2">
@@ -40,6 +42,17 @@
           </form>
         </div>
       `);
+    }
+
+    // v2: для проектов с центром разработки расход можно привязать к этапу roadmap
+    function trPhaseSelectHtml(projectId, phaseId) {
+      const p = data.projects.find(x => x.id === projectId);
+      if (!p || !p.devCenter || !(p.stages || []).length) return '';
+      return `<select id="tr-phase" class="input-field w-full px-3 py-2"><option value="">Этап: не указан</option>${p.stages.map((s, i) => `<option value="${s.id}" ${phaseId === s.id ? 'selected' : ''}>Этап ${i + 1}. ${esc(s.title)}</option>`).join('')}</select>`;
+    }
+    function trRenderPhaseSelect(projectId, phaseId) {
+      const w = document.getElementById('tr-phase-wrap');
+      if (w) w.innerHTML = trPhaseSelectHtml(projectId, phaseId);
     }
 
     function updateTrCats(kind) {
@@ -57,6 +70,7 @@
         kind, category: document.getElementById('tr-cat').value,
         amount, currency, rate, amountAmd: Math.round(amount * rate),
         projectId: document.getElementById('tr-project').value || '',
+        phaseId: (document.getElementById('tr-phase') || {}).value || '',
         date: document.getElementById('tr-date').value || todayIso(),
         note: document.getElementById('tr-note').value.trim()
       };

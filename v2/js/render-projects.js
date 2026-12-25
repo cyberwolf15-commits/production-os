@@ -12,6 +12,7 @@
         const p = data.projects.find(x => x.id === ui.selectedProjectId);
         if (!p) { ui.selectedProjectId = null; return renderProjectsSection(kind); }
         const pDev = isDevProject(p);
+        if (pDev && p.devCenter) return renderDevCenter(p);
         const hours = (p.trackedMinutes || 0) / 60;
         const profit = p.budget !== null ? (p.budget - (p.expenses || 0)) : null;
         const rate = profit !== null && hours > 0 ? Math.round(profit / hours) : null;
@@ -21,6 +22,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <button onclick="ui.selectedProjectId=null; renderAll();" class="btn-secondary px-3 py-1.5 text-xs">← ${pDev ? 'Вся разработка' : 'Все видеопроекты'}</button>
               <div class="flex gap-2">
+                ${pDev ? `<button onclick="dcEnable('${p.id}')" class="btn-primary px-3 py-1.5 text-xs">Открыть центр разработки</button>` : ''}
                 <button onclick="openNewProjectModal('${p.id}')" class="btn-secondary px-3 py-1.5 text-xs">Изменить</button>
                 <button onclick="deleteProject('${p.id}')" class="btn-secondary px-3 py-1.5 text-xs" style="color:var(--danger);">Удалить</button>
               </div>
@@ -123,7 +125,8 @@
               ${list.length === 0 ? `<div class="card p-6 text-xs" style="color:var(--muted);">${isDev ? 'Проектов разработки пока нет. Нажмите «+ Разработка».' : 'Видеопроектов пока нет. Нажмите «+ Проект».'}</div>` : list.map(p => {
                 const totalSt = (p.stages || []).length;
                 const doneSt = (p.stages || []).filter(s => s.done).length;
-                const pct = totalSt ? Math.round((doneSt / totalSt) * 100) : 0;
+                const pct = p.devCenter ? dcProgress(p) : (totalSt ? Math.round((doneSt / totalSt) * 100) : 0);
+                const dcNext = p.devCenter ? dcNextTask(p) : null;
                 return `
                   <article onclick="ui.selectedProjectId='${p.id}'; renderAll();" class="card p-4 cursor-pointer hover:border-[var(--accent)] space-y-3">
                     <div class="flex items-start justify-between gap-2">
@@ -136,9 +139,10 @@
                       <span class="font-mono-num text-xs" style="color:${p.deadline && p.deadline <= todayIso() ? 'var(--danger)' : 'var(--muted)'};">${fmtShort(p.deadline)}</span>
                     </div>
                     <div>
-                      <div class="flex justify-between text-[11px] mb-1" style="color:var(--muted);"><span>Прогресс этапов</span><span class="font-mono-num">${doneSt}/${totalSt} (${pct}%)</span></div>
+                      <div class="flex justify-between text-[11px] mb-1" style="color:var(--muted);"><span>${p.devCenter ? 'Готовность (центр разработки)' : 'Прогресс этапов'}</span><span class="font-mono-num">${p.devCenter ? pct + '%' : `${doneSt}/${totalSt} (${pct}%)`}</span></div>
                       <div class="w-full h-1.5 rounded-full" style="background:var(--panel);"><div class="h-full rounded-full" style="width:${pct}%; background:${accent};"></div></div>
                     </div>
+                    ${dcNext ? `<div class="text-[11.5px]" style="color:var(--muted);">Следующая задача: <span style="color:var(--text);">${esc(dcNext.title)}</span></div>` : ''}
                   </article>
                 `;
               }).join('')}

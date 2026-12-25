@@ -233,7 +233,7 @@
                   <h2 class="text-sm font-bold">${ui.timerMode==='5'?'Микро-старт 5 мин':(ui.timerMode==='hour'?`До конца часа (${ui.timerHourLabel || getCurrentHourSlotLabel()})`:'Фокус 50 минут')}</h2>
                   <span class="font-mono-num text-[11px] font-bold" style="color:var(--accent);">${ui.timerRunning?'REC ИДЁТ':'ГОТОВ'}</span>
                 </div>
-                <select onchange="ui.timerProjectId=this.value" class="input-field w-full px-3 py-1.5 text-xs mb-2">
+                <select onchange="ui.timerProjectId=this.value; ui.timerTaskId='';" class="input-field w-full px-3 py-1.5 text-xs mb-2">
                   <option value="">Без привязки к проекту</option>
                   ${data.projects.map(p => `<option value="${p.id}" ${ui.timerProjectId===p.id?'selected':''}>${isDevProject(p) ? '💻 ' : '🎬 '}${esc(p.name)}</option>`).join('')}
                 </select>

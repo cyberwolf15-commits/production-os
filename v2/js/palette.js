@@ -147,6 +147,10 @@
         const calls = (data.calls || []).filter(c => match(c.title, c.who, c.summary, ...(c.agreements || []), ...(c.tasks || []), ...(c.money || []))).slice(0, 5).map(c => ({
           icon: 'phone', title: c.title || 'Звонок', sub: `${c.date ? fmtShort(c.date) : ''}${c.who ? ' · ' + c.who : ''}`, run: () => openCall(c.id)
         }));
+        const devTasks = [];
+        (data.projects || []).filter(p => p.devCenter).forEach(p => (p.devTasks || []).filter(t => match(t.title, t.notes)).slice(0, 6).forEach(t => devTasks.push({
+          icon: 'code', title: t.title, sub: `${p.name} · ${DC_STATUS_NAME[t.status] || ''}`, run: () => { setTab('dev'); ui.selectedProjectId = p.id; ui.dcTab = 'tasks'; renderAll(); openDcForm(p.id, 'devTasks', t.id); }
+        })));
         const tasks = [...(data.tasks || []), ...(data.tomorrowTasks || [])].filter(t => match(t.title)).slice(0, 5).map(t => ({
           icon: 'task', title: t.title, sub: t.done ? 'Задача · выполнена' : 'Задача', run: () => setTab('today')
         }));
@@ -155,6 +159,7 @@
         if (projects.length) groups.push(['Проекты', projects]);
         if (shoots.length) groups.push(['Съёмки', shoots]);
         if (calls.length) groups.push(['Звонки', calls]);
+        if (devTasks.length) groups.push(['Задачи разработки', devTasks.slice(0, 8)]);
         if (clients.length) groups.push(['Клиенты', clients]);
         if (models.length) groups.push(['Модели', models]);
         if (tasks.length) groups.push(['Задачи', tasks]);

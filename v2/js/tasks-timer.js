@@ -127,7 +127,7 @@
     const TIMER_KEY = 'pos_timer_v2';
     function persistTimer() {
       try {
-        if (ui.timerRunning && ui.timerEndsAt) localStorage.setItem(TIMER_KEY, JSON.stringify({ mode: ui.timerMode, total: ui.timerTotal, endsAt: ui.timerEndsAt, hourLabel: ui.timerHourLabel || '', projectId: ui.timerProjectId || '' }));
+        if (ui.timerRunning && ui.timerEndsAt) localStorage.setItem(TIMER_KEY, JSON.stringify({ mode: ui.timerMode, total: ui.timerTotal, endsAt: ui.timerEndsAt, hourLabel: ui.timerHourLabel || '', projectId: ui.timerProjectId || '', taskId: ui.timerTaskId || '' }));
         else localStorage.removeItem(TIMER_KEY);
       } catch (e) {}
     }
@@ -144,14 +144,16 @@
       const mins = Math.max(1, Math.round(ui.timerTotal / 60));
       const proj = data.projects.find(p => p.id === ui.timerProjectId);
       if (proj) proj.trackedMinutes = (Number(proj.trackedMinutes) || 0) + mins;
+      if (typeof dcCreditTask === 'function') dcCreditTask(ui.timerProjectId, ui.timerTaskId, mins);
       data.workSessions.unshift({ id: uid('ws'), date: todayIso(), minutes: mins, projectName: proj ? proj.name : 'Без проекта' });
+      ui.timerTaskId = '';
       ui.timerLeft = ui.timerTotal; saveData(); renderAll(); showToast(`Сессия ${mins} мин сохранена`);
     }
     function resumeTimerIfNeeded() {
       let st = null;
       try { st = JSON.parse(localStorage.getItem(TIMER_KEY) || 'null'); } catch (e) {}
       if (!st || !st.endsAt || ui.timerRunning) return;
-      Object.assign(ui, { timerMode: st.mode, timerTotal: st.total, timerHourLabel: st.hourLabel, timerProjectId: st.projectId, timerEndsAt: st.endsAt });
+      Object.assign(ui, { timerMode: st.mode, timerTotal: st.total, timerHourLabel: st.hourLabel, timerProjectId: st.projectId, timerTaskId: st.taskId || '', timerEndsAt: st.endsAt });
       if (st.endsAt <= Date.now()) {
         // блок закончился, пока приложение было закрыто — засчитываем и останавливаем трекер
         ui.timerRunning = true; completeTimer();
@@ -254,6 +256,8 @@
       const mins = Math.max(1, Math.round(elapsed / 60));
       const proj = data.projects.find(p => p.id === ui.timerProjectId);
       if (proj) proj.trackedMinutes = (Number(proj.trackedMinutes) || 0) + mins;
+      if (typeof dcCreditTask === 'function') dcCreditTask(ui.timerProjectId, ui.timerTaskId, mins);
+      ui.timerTaskId = '';
       data.workSessions.unshift({
         id: uid('ws'),
         date: todayIso(),
